@@ -1,0 +1,274 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { AFRICAN_COUNTRIES } from "@/lib/countries";
+import { getViewerAccess, settlePayment, startCheckout } from "./modules/billing";
+import { addComment, requestFeatured, saveProfile, setFeatured, upsertRating } from "./modules/directory";
+import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateCountry } from "./modules/identity";
+import { applyToAudition, createAudition, publishNews, saveContact } from "./modules/industry";
+import { clearSessionCookie, currentUser, setMarketCookie, setSessionCookie } from "./session";
+import {
+  applicationSchema,
+  auditionSchema,
+  commentSchema,
+  contactSchema,
+  loginSchema,
+  newsSchema,
+  profileSchema,
+  ratingSchema,
+  registerSchema,
+} from "./validators";
+
+export type FormState = { error?: string; message?: string; preview?: string } | null;
+
+function issue(error: { issues: { message: string }[] }) {
+  return { error: error.issues[0]?.message ?? "Check the form and try again." };
+}
+
+export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = registerSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    countryCode: formData.get("countryCode"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await registerUser(parsed.data);
+  if (!result.ok) return { error: result.error };
+  await setSessionCookie(result.data.token);
+  redirect("/account");
+}
+
+export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await loginUser(parsed.data.email, parsed.data.password);
+  if (!result.ok) return { error: result.error };
+  await setSessionCookie(result.data.token);
+  redirect("/account");
+}
+
+export async function logoutAction() {
+  const token = (await cookies()).get("hub_session")?.value;
+  await logoutUser(token);
+  await clearSessionCookie();
+  redirect("/");
+}
+
+export async function forgotAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const email = String(formData.get("email") ?? "");
+  const parsed = loginSchema.pick({ email: true }).safeParse({ email });
+  if (!parsed.success) return issue(parsed.error);
+  const origin = String(formData.get("origin") ?? "http://localhost:3000");
+  const result = await requestPasswordReset(parsed.data.email, origin);
+  return {
+    message: "If that email has an account, a reset link is ready.",
+    preview: result.preview ?? undefined,
+  };
+}
+
+export async function resetAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  const result = await resetPassword(token, password);
+  if (!result.ok) return { error: result.error };
+  await setSessionCookie(result.data.token);
+  redirect("/account");
+}
+
+export async function setMarketAction(formData: FormData) {
+  const code = String(formData.get("country") ?? "NG");
+  if (AFRICAN_COUNTRIES.some((country) => country.code === code)) {
+    await setMarketCookie(code);
+  }
+  redirect(String(formData.get("next") ?? "/"));
+}
+
+export async function updateCountryAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const code = String(formData.get("countryCode") ?? "");
+  if (!AFRICAN_COUNTRIES.some((country) => country.code === code)) return;
+  await updateCountry(user.id, code);
+  await setMarketCookie(code);
+  revalidatePath("/account");
+  redirect("/account");
+}
+
+export async function profileAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const parsed = profileSchema.safeParse({
+    fullName: formData.get("fullName"),
+    category: formData.get("category"),
+    location: formData.get("location"),
+    countryCode: formData.get("countryCode"),
+    experienceYears: formData.get("experienceYears"),
+    availability: formData.get("availability"),
+    rateRange: formData.get("rateRange"),
+    bio: formData.get("bio"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    instagram: formData.get("instagram"),
+    website: formData.get("website"),
+    showreelUrl: formData.get("showreelUrl"),
+    profilePhoto: formData.get("profilePhoto"),
+    notableWorks: formData.get("notableWorks"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await saveProfile(user.id, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/discover");
+  redirect(`/practitioner/${result.data.id}`);
+}
+
+export async function rateAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) return { error: "Sign in to rate a professional." };
+  const parsed = ratingSchema.safeParse({
+    practitionerId: formData.get("practitionerId"),
+    professionalism: formData.get("professionalism"),
+    skillLevel: formData.get("skillLevel"),
+    collaboration: formData.get("collaboration"),
+    overall: formData.get("overall"),
+    review: formData.get("review"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await upsertRating(user.id, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/practitioner/${parsed.data.practitionerId}`);
+  return { message: "Rating saved." };
+}
+
+export async function commentAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) return { error: "Sign in to share a reaction." };
+  const parsed = commentSchema.safeParse({
+    targetType: formData.get("targetType"),
+    targetId: formData.get("targetId"),
+    body: formData.get("body"),
+    constructive: formData.get("constructive") === "on",
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await addComment(user.id, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/");
+  return { message: "Reaction posted." };
+}
+
+export async function contactAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = contactSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    subject: formData.get("subject"),
+    message: formData.get("message"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  await saveContact(parsed.data);
+  return { message: "Message sent. We'll get back to you." };
+}
+
+export async function applyAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const parsed = applicationSchema.safeParse({
+    auditionId: formData.get("auditionId"),
+    note: formData.get("note"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await applyToAudition(user.id, user.role, parsed.data.auditionId, parsed.data.note);
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/auditions/${parsed.data.auditionId}`);
+  return { message: "Application sent." };
+}
+
+export async function checkoutAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const planCode = formData.get("planCode") === "studio" ? "studio" : "talent";
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const proto = headerList.get("x-forwarded-proto") ?? "http";
+  const origin = process.env.APP_URL || `${proto}://${host}`;
+  const result = await startCheckout(user.id, user.countryCode, planCode, user.email, origin);
+  if (!result.ok) redirect(`/pricing?error=${encodeURIComponent(result.error)}`);
+  if (result.data.authorizationUrl) redirect(result.data.authorizationUrl);
+  redirect(`/pricing/confirm?payment=${result.data.paymentId}`);
+}
+
+export async function confirmPaymentAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const paymentId = String(formData.get("paymentId") ?? "");
+  const result = await settlePayment(paymentId, user.id, `sandbox_${Date.now()}`);
+  if (!result.ok) redirect(`/pricing?error=${encodeURIComponent(result.error)}`);
+  revalidatePath("/account");
+  redirect("/account?subscribed=1");
+}
+
+export async function auditionAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const parsed = auditionSchema.safeParse({
+    title: formData.get("title"),
+    productionTitle: formData.get("productionTitle"),
+    productionType: formData.get("productionType"),
+    status: formData.get("status"),
+    location: formData.get("location"),
+    countryCode: formData.get("countryCode"),
+    isOnline: formData.get("isOnline") === "on",
+    auditionDate: formData.get("auditionDate") || "",
+    deadline: formData.get("deadline") || "",
+    description: formData.get("description"),
+    requirements: formData.get("requirements"),
+    roles: formData.get("roles"),
+    producerName: formData.get("producerName"),
+    contactEmail: formData.get("contactEmail"),
+    contactPhone: formData.get("contactPhone"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await createAudition(user.id, user.role, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/auditions");
+  redirect(`/auditions/${result.data.id}`);
+}
+
+export async function newsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user || user.role !== "admin") return { error: "Only editors can publish news." };
+  const parsed = newsSchema.safeParse({
+    title: formData.get("title"),
+    category: formData.get("category"),
+    excerpt: formData.get("excerpt"),
+    content: formData.get("content"),
+    countryCode: formData.get("countryCode"),
+    coverImage: formData.get("coverImage"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const article = await publishNews(parsed.data);
+  revalidatePath("/news");
+  redirect(`/news/${article.slug}`);
+}
+
+export async function featureAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user || user.role !== "admin") redirect("/");
+  const id = String(formData.get("id") ?? "");
+  const featured = formData.get("featured") === "true";
+  await setFeatured(id, featured);
+  revalidatePath("/admin");
+  revalidatePath("/discover");
+  redirect("/admin");
+}
+
+export async function requestFeatureAction() {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const access = await getViewerAccess(user.id, user.role, user.countryCode);
+  if (!access.entitlements.requestFeatured) redirect("/pricing");
+  await requestFeatured(user.id);
+  redirect("/my-profile?requested=1");
+}
