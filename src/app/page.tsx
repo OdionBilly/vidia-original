@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader, TalentCard } from "@/components/cards";
+import { CategoryIcon } from "@/components/category-icon";
 import { CATEGORIES } from "@/lib/constants";
 import { categoryCounts, directoryStats, listPractitioners } from "@/server/modules/directory";
 import { openAuditionCount } from "@/server/modules/industry";
@@ -72,8 +73,9 @@ export default async function HomePage() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORIES.slice(0, 9).map((category) => (
-            <Link key={category} href={`/discover?category=${encodeURIComponent(category)}`} className="rounded-2xl border border-white/10 bg-zinc-900/40 p-5 hover:border-amber-400/40">
-              <h3 className="font-display text-xl">{category}</h3>
+            <Link key={category} href={`/discover?category=${encodeURIComponent(category)}`} className="flex flex-col items-center rounded-2xl border border-white/10 bg-zinc-900/40 p-6 text-center hover:border-amber-400/40">
+              <CategoryIcon category={category} />
+              <h3 className="mt-4 font-display text-xl">{category}</h3>
               <p className="mt-1 text-sm text-zinc-500">{counts.get(category) ?? 0} professionals</p>
             </Link>
           ))}
