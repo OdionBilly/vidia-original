@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nolly
+      POSTGRES_PASSWORD: nolly
+      POSTGRES_DB: nollyhub
+    ports:
+      - "54329:5432"
+    volumes:
+      - nollyhub_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nolly -d nollyhub"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  nollyhub_pg:
