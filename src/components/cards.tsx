@@ -5,9 +5,9 @@ import { Portrait } from "./portrait";
 
 export function TalentCard({ person }: { person: Practitioner }) {
   return (
-    <Link href={`/practitioner/${person.id}`} className="group overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/60 transition hover:border-amber-400/40">
-      <div className="relative aspect-[4/5]">
-        <Portrait src={person.profilePhoto} name={person.fullName} className="h-full w-full" />
+    <Link href={`/practitioner/${person.id}`} className="group hover-lift overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/60">
+      <div className="relative aspect-[4/5] overflow-hidden">
+        <Portrait src={person.profilePhoto} name={person.fullName} className="h-full w-full transition duration-500 ease-out group-hover:scale-105" />
         <div className="absolute top-3 left-3 flex flex-wrap gap-2">
           {person.featured && <span className="rounded-full bg-amber-400 px-2 py-1 text-[10px] font-bold tracking-wider text-zinc-950 uppercase">Featured</span>}
           <span className="rounded-full bg-black/70 px-2 py-1 text-[10px] text-white">{person.availability}</span>

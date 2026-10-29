@@ -19,7 +19,9 @@ export default async function PractitionerPage({ params }: { params: Promise<{ i
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[320px_1fr]">
       <aside className="space-y-4">
-        <Portrait src={person.profilePhoto} name={person.fullName} className="aspect-[4/5] w-full rounded-2xl" />
+        <div className="group overflow-hidden rounded-2xl">
+          <Portrait src={person.profilePhoto} name={person.fullName} className="aspect-[4/5] w-full transition duration-700 ease-out group-hover:scale-105" />
+        </div>
         <div className="rounded-2xl border border-white/10 p-4 text-sm">
           <h2 className="font-display text-lg">Contact</h2>
           {person.email && <a className="mt-2 block text-amber-400" href={`mailto:${person.email}`}>{person.email}</a>}

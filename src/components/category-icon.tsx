@@ -38,7 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
 export function CategoryIcon({ category, className = "h-8 w-8" }: { category: string; className?: string }) {
   const Icon = ICONS[category] ?? Clapperboard;
   return (
-    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/10 text-amber-400">
+    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/10 text-amber-400 transition duration-300 group-hover:scale-110 group-hover:bg-amber-400/20">
       <Icon className={className} aria-hidden="true" />
     </span>
   );
