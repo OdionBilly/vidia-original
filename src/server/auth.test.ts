@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { after } from "node:test";
+import test from "node:test";
+import { NextRequest } from "next/server";
+import { middleware } from "../middleware";
+import { homeForRole, sealAccess, SESSION_COOKIE } from "./auth-guard";
+import { loginUser, logoutUser } from "./modules/identity";
+
+const ADMIN_EMAIL = "admin@thenollywoodhub.test";
+const ADMIN_PASSWORD = "HubAdmin!2026";
+const TALENT_EMAIL = "talent@thenollywoodhub.test";
+const TALENT_PASSWORD = "Talent!2026";
+
+const tokens: string[] = [];
+
+after(async () => {
+  for (const token of tokens) await logoutUser(token);
+  const pool = (globalThis as { sql?: { end: (options?: { timeout?: number }) => Promise<void> } }).sql;
+  await pool?.end({ timeout: 1 });
+});
+
+test("successful login sends admin and practitioner to different dashboards", async () => {
+  const admin = await loginUser(ADMIN_EMAIL, ADMIN_PASSWORD);
+  assert.equal(admin.ok, true);
+  if (!admin.ok) return;
+  tokens.push(admin.data.token);
+  assert.equal(admin.data.role, "admin");
+  assert.equal(homeForRole(admin.data.role), "/admin");
+
+  const talent = await loginUser(TALENT_EMAIL, TALENT_PASSWORD);
+  assert.equal(talent.ok, true);
+  if (!talent.ok) return;
+  tokens.push(talent.data.token);
+  assert.equal(talent.data.role, "member");
+  assert.equal(homeForRole(talent.data.role), "/my-profile");
+
+  const sealed = await sealAccess({ token: admin.data.token, role: admin.data.role, exp: Date.now() + 60_000 });
+  const response = await middleware(adminRequest("/admin", sealed));
+  assert.equal(response.headers.get("x-middleware-next"), "1");
+});
+
+test("invalid credentials are rejected", async () => {
+  const result = await loginUser(ADMIN_EMAIL, "wrong-password");
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.error, /incorrect/i);
+});
+
+test("unauthorized dashboard access is redirected", async () => {
+  const practitioner = await sealAccess({ token: "practitioner-session", role: "member", exp: Date.now() + 60_000 });
+  const blocked = await middleware(adminRequest("/admin", practitioner));
+  assert.equal(blocked.status, 307);
+  assert.equal(new URL(blocked.headers.get("location") ?? "").pathname, "/my-profile");
+
+  const guest = await middleware(new NextRequest("http://localhost:3000/admin"));
+  assert.equal(guest.status, 307);
+  assert.equal(new URL(guest.headers.get("location") ?? "").pathname, "/login");
+
+  const practitionerHome = await middleware(new NextRequest("http://localhost:3000/my-profile"));
+  assert.equal(practitionerHome.status, 307);
+  assert.equal(new URL(practitionerHome.headers.get("location") ?? "").pathname, "/login");
+});
+
+function adminRequest(pathname: string, sealed: string) {
+  return new NextRequest(`http://localhost:3000${pathname}`, {
+    headers: { cookie: `${SESSION_COOKIE}=${sealed}` },
+  });
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHeader, TalentCard } from "@/components/cards";
 import { CategoryIcon } from "@/components/category-icon";
+import { HeroStage } from "@/components/hero-stage";
 import { CATEGORIES } from "@/lib/constants";
 import { categoryCounts, directoryStats, listPractitioners } from "@/server/modules/directory";
 import { openAuditionCount } from "@/server/modules/industry";
@@ -17,21 +18,9 @@ export default async function HomePage() {
 
   return (
     <div>
-      <section className="hero-glow border-b border-white/10">
-        <div className="mx-auto max-w-5xl px-4 py-20 text-center sm:px-6 sm:py-28">
-          <p className="text-xs font-semibold tracking-[0.35em] text-amber-400 uppercase">Nollywood&apos;s premier talent platform</p>
-          <h1 className="mt-4 font-display text-5xl leading-tight font-bold sm:text-7xl">
-            Where Nollywood
-            <span className="block text-amber-400">Talent Meets Opportunity</span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-400">
-            Discover actors, directors, producers, and every creative professional powering the Nigerian film industry — and the wider continent — all in one place.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/discover" className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950">Discover Talent</Link>
-            <Link href="/create-profile" className="rounded-full border border-white/15 px-5 py-2.5 text-sm">List Your Profile</Link>
-          </div>
-          <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-3 gap-4">
+      <HeroStage
+        footer={
+          <dl className="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-4">
             {[
               [String(stats.practitioners), "Professionals"],
               [String(stats.countries), "Countries"],
@@ -39,12 +28,25 @@ export default async function HomePage() {
             ].map(([value, label]) => (
               <div key={label}>
                 <dt className="font-display text-3xl text-amber-400">{value}</dt>
-                <dd className="mt-1 text-xs tracking-widest text-zinc-500 uppercase">{label}</dd>
+                <dd className="mt-1 text-xs tracking-widest text-zinc-300 uppercase">{label}</dd>
               </div>
             ))}
           </dl>
+        }
+      >
+        <p className="text-xs font-semibold tracking-[0.35em] text-amber-400 uppercase">Nollywood&apos;s premier talent platform</p>
+        <h1 className="mt-4 font-display text-5xl leading-tight font-bold sm:text-7xl">
+          Where Nollywood
+          <span className="block text-amber-400">Talent Meets Opportunity</span>
+        </h1>
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">
+          Discover actors, directors, producers, and every creative professional powering the Nigerian film industry — and the wider continent — all in one place.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/discover" className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950">Discover Talent</Link>
+          <Link href="/create-profile" className="rounded-full border border-white/20 bg-black/30 px-5 py-2.5 text-sm backdrop-blur-sm">List Your Profile</Link>
         </div>
-      </section>
+      </HeroStage>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="mb-8 flex items-end justify-between">

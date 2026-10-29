@@ -1,36 +1,38 @@
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { openAccess, sealAccess, SESSION_COOKIE } from "./auth-guard";
 import { db } from "./db";
 import { sessions, users, type User } from "./db/schema";
 
-const COOKIE = "hub_session";
 const MARKET = "hub_market";
+const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
-export async function setSessionCookie(token: string) {
+export async function setSessionCookie(token: string, role: string) {
   const jar = await cookies();
-  jar.set(COOKIE, token, {
+  const sealed = await sealAccess({ token, role, exp: Date.now() + SESSION_MAX_AGE * 1000 });
+  jar.set(SESSION_COOKIE, sealed, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_MAX_AGE,
   });
 }
 
 export async function clearSessionCookie() {
   const jar = await cookies();
-  jar.delete(COOKIE);
+  jar.delete(SESSION_COOKIE);
 }
 
 export async function currentUser(): Promise<User | null> {
   const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
-  if (!token) return null;
+  const access = await openAccess(jar.get(SESSION_COOKIE)?.value);
+  if (!access) return null;
   const [row] = await db
     .select({ user: users })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(eq(sessions.token, token))
+    .where(eq(sessions.token, access.token))
     .limit(1);
   if (!row) return null;
   return row.user;

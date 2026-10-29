@@ -5,6 +5,7 @@ import { getViewerAccess, plansForCountry, settlePayment, startCheckout } from "
 import { addComment, getPractitioner, listPractitioners, saveProfile, upsertRating } from "@/server/modules/directory";
 import { loginUser, logoutUser, registerUser } from "@/server/modules/identity";
 import { applyToAudition, getAudition, listAuditions, listAwards, listGuilds, listMovies, listNews, saveContact } from "@/server/modules/industry";
+import { openAccess } from "@/server/auth-guard";
 import { clearSessionCookie, currentUser, setSessionCookie } from "@/server/session";
 import {
   applicationSchema,
@@ -110,7 +111,7 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await registerUser(parsed.data);
     if (!result.ok) return json(result, 400);
-    await setSessionCookie(result.data.token);
+    await setSessionCookie(result.data.token, result.data.role);
     return json({ ok: true, data: { signedIn: true } });
   }
 
@@ -119,13 +120,14 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await loginUser(parsed.data.email, parsed.data.password);
     if (!result.ok) return json(result, 401);
-    await setSessionCookie(result.data.token);
-    return json({ ok: true, data: { signedIn: true } });
+    await setSessionCookie(result.data.token, result.data.role);
+    return json({ ok: true, data: { signedIn: true, role: result.data.role } });
   }
 
   if (key === "auth/logout") {
-    const token = (await cookies()).get("hub_session")?.value;
-    await logoutUser(token);
+    const sealed = (await cookies()).get("hub_session")?.value;
+    const access = await openAccess(sealed);
+    await logoutUser(access?.token);
     await clearSessionCookie();
     return json({ ok: true, data: { signedIn: false } });
   }

@@ -12,7 +12,7 @@ export async function registerUser(input: {
   email: string;
   password: string;
   countryCode: string;
-}): Promise<Result<{ token: string }>> {
+}): Promise<Result<{ token: string; role: string }>> {
   const email = input.email.toLowerCase();
   const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   if (existing) return fail("An account with that email already exists.");
@@ -22,16 +22,16 @@ export async function registerUser(input: {
     .values({ email, name: input.name, passwordHash, countryCode: input.countryCode })
     .returning();
   const token = await openSession(user.id);
-  return { ok: true, data: { token } };
+  return { ok: true, data: { token, role: user.role } };
 }
 
-export async function loginUser(email: string, password: string): Promise<Result<{ token: string }>> {
+export async function loginUser(email: string, password: string): Promise<Result<{ token: string; role: string }>> {
   const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return fail("Email or password is incorrect.");
   }
   const token = await openSession(user.id);
-  return { ok: true, data: { token } };
+  return { ok: true, data: { token, role: user.role } };
 }
 
 export async function logoutUser(token: string | undefined) {
@@ -55,7 +55,7 @@ export async function requestPasswordReset(email: string, origin: string) {
   return { preview: process.env.NODE_ENV === "production" ? null : link };
 }
 
-export async function resetPassword(token: string, password: string): Promise<Result<{ token: string }>> {
+export async function resetPassword(token: string, password: string): Promise<Result<{ token: string; role: string }>> {
   const [user] = await db.select().from(users).where(eq(users.resetToken, token)).limit(1);
   if (!user || !user.resetExpires || user.resetExpires.getTime() < Date.now()) {
     return fail("That reset link is invalid or has expired.");
@@ -65,7 +65,7 @@ export async function resetPassword(token: string, password: string): Promise<Re
     .set({ passwordHash: await hashPassword(password), resetToken: null, resetExpires: null })
     .where(eq(users.id, user.id));
   const session = await openSession(user.id);
-  return { ok: true, data: { token: session } };
+  return { ok: true, data: { token: session, role: user.role } };
 }
 
 export async function updateCountry(userId: string, countryCode: string) {

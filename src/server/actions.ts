@@ -8,6 +8,7 @@ import { getViewerAccess, settlePayment, startCheckout } from "./modules/billing
 import { addComment, requestFeatured, saveProfile, setFeatured, upsertRating } from "./modules/directory";
 import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateCountry } from "./modules/identity";
 import { applyToAudition, createAudition, publishNews, saveContact } from "./modules/industry";
+import { homeForRole, openAccess } from "./auth-guard";
 import { clearSessionCookie, currentUser, setMarketCookie, setSessionCookie } from "./session";
 import {
   applicationSchema,
@@ -37,8 +38,8 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   if (!parsed.success) return issue(parsed.error);
   const result = await registerUser(parsed.data);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token);
-  redirect("/account");
+  await setSessionCookie(result.data.token, result.data.role);
+  redirect(homeForRole(result.data.role));
 }
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -46,13 +47,14 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return issue(parsed.error);
   const result = await loginUser(parsed.data.email, parsed.data.password);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token);
-  redirect("/account");
+  await setSessionCookie(result.data.token, result.data.role);
+  redirect(homeForRole(result.data.role));
 }
 
 export async function logoutAction() {
-  const token = (await cookies()).get("hub_session")?.value;
-  await logoutUser(token);
+  const sealed = (await cookies()).get("hub_session")?.value;
+  const access = await openAccess(sealed);
+  await logoutUser(access?.token);
   await clearSessionCookie();
   redirect("/");
 }
@@ -75,8 +77,8 @@ export async function resetAction(_prev: FormState, formData: FormData): Promise
   if (password.length < 8) return { error: "Use at least 8 characters." };
   const result = await resetPassword(token, password);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token);
-  redirect("/account");
+  await setSessionCookie(result.data.token, result.data.role);
+  redirect(homeForRole(result.data.role));
 }
 
 export async function setMarketAction(formData: FormData) {
