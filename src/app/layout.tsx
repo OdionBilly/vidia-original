@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Outfit, Syne } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { currentUser, getMarket } from "@/server/session";
+import { currentUser } from "@/server/session";
+import { getViewerAccess } from "@/server/modules/billing";
 import "./globals.css";
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
@@ -17,11 +18,13 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
-  const market = await getMarket(user);
+  const access = user ? await getViewerAccess(user.id, user.role, user.countryCode) : null;
   return (
     <html lang="en" className={`${outfit.variable} ${syne.variable}`}>
       <body>
-        <SiteHeader user={user ? { name: user.name, role: user.role } : null} market={market} />
+        <SiteHeader
+          user={user ? { name: user.name, role: user.role, canManageCasting: Boolean(access?.entitlements.viewApplicants) } : null}
+        />
         <main className="min-h-screen pt-16 md:pt-20">{children}</main>
         <SiteFooter />
       </body>

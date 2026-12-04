@@ -183,7 +183,10 @@ export async function listApplicants(auditionId: string, userId: string, role: s
     .select({
       id: applications.id,
       note: applications.note,
+      status: applications.status,
+      internalNote: applications.internalNote,
       createdAt: applications.createdAt,
+      updatedAt: applications.updatedAt,
       name: users.name,
       email: users.email,
       countryCode: users.countryCode,
@@ -192,6 +195,100 @@ export async function listApplicants(auditionId: string, userId: string, role: s
     .innerJoin(users, eq(users.id, applications.userId))
     .where(eq(applications.auditionId, auditionId))
     .orderBy(desc(applications.createdAt));
+}
+
+export const APPLICATION_STATUSES = ["New", "Shortlisted", "Interview", "Selected", "Rejected"] as const;
+
+export async function listStudioApplications(userId: string, role: string) {
+  const access = await getViewerAccess(userId, role);
+  if (role !== "admin" && !access.entitlements.viewApplicants) return [];
+  const where = role === "admin"
+    ? undefined
+    : eq(auditions.createdBy, userId);
+  return db
+    .select({
+      applicationId: applications.id,
+      applicationStatus: applications.status,
+      applicationNote: applications.note,
+      internalNote: applications.internalNote,
+      applicationCreatedAt: applications.createdAt,
+      applicantName: users.name,
+      applicantEmail: users.email,
+      applicantId: users.id,
+      auditionId: auditions.id,
+      auditionTitle: auditions.title,
+      productionTitle: auditions.productionTitle,
+      auditionStatus: auditions.status,
+    })
+    .from(applications)
+    .innerJoin(users, eq(users.id, applications.userId))
+    .innerJoin(auditions, eq(auditions.id, applications.auditionId))
+    .where(where)
+    .orderBy(desc(applications.createdAt));
+}
+
+export async function listTalentApplications(userId: string) {
+  return db
+    .select({
+      applicationId: applications.id,
+      applicationStatus: applications.status,
+      applicationNote: applications.note,
+      applicationCreatedAt: applications.createdAt,
+      applicationUpdatedAt: applications.updatedAt,
+      auditionId: auditions.id,
+      auditionTitle: auditions.title,
+      productionTitle: auditions.productionTitle,
+      auditionStatus: auditions.status,
+      auditionDate: auditions.auditionDate,
+      deadline: auditions.deadline,
+    })
+    .from(applications)
+    .innerJoin(auditions, eq(auditions.id, applications.auditionId))
+    .where(eq(applications.userId, userId))
+    .orderBy(desc(applications.createdAt));
+}
+
+export async function updateApplicationStatus(
+  applicationId: string,
+  userId: string,
+  role: string,
+  status: typeof APPLICATION_STATUSES[number],
+  internalNote: string,
+): Promise<Result<{ id: string }>> {
+  const access = await getViewerAccess(userId, role);
+  if (role !== "admin" && !access.entitlements.viewApplicants) {
+    return fail("Application management requires a Studio subscription.");
+  }
+  const [application] = await db
+    .select({
+      id: applications.id,
+      applicantUserId: applications.userId,
+      auditionId: applications.auditionId,
+      createdBy: auditions.createdBy,
+      auditionTitle: auditions.title,
+      applicantEmail: users.email,
+      applicantName: users.name,
+    })
+    .from(applications)
+    .innerJoin(auditions, eq(auditions.id, applications.auditionId))
+    .innerJoin(users, eq(users.id, applications.userId))
+    .where(eq(applications.id, applicationId))
+    .limit(1);
+  if (!application) return fail("Application could not be found.");
+  if (role !== "admin" && application.createdBy !== userId) {
+    return fail("You can only manage applications for your own auditions.");
+  }
+  await db
+    .update(applications)
+    .set({ status, internalNote: internalNote.trim(), updatedAt: new Date() })
+    .where(eq(applications.id, applicationId));
+  await sendNotification({
+    userId: application.applicantUserId,
+    recipient: application.applicantEmail,
+    subject: `Application update: ${application.auditionTitle}`,
+    body: `Hello ${application.applicantName}, your application status for "${application.auditionTitle}" is now ${status}.`,
+  });
+  return { ok: true, data: { id: applicationId } };
 }
 
 export async function listAwards() {

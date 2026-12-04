@@ -9,12 +9,13 @@ export const metadata = { title: "Discover" };
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; availability?: string; country?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; group?: string; availability?: string; country?: string }>;
 }) {
   const params = await searchParams;
   const people = await listPractitioners({
     q: params.q,
     category: params.category,
+    group: params.group,
     availability: params.availability,
     country: params.country,
   });

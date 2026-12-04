@@ -136,9 +136,16 @@ CREATE TABLE IF NOT EXISTS applications (
   audition_id uuid NOT NULL REFERENCES auditions(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   note text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'New',
+  internal_note text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (audition_id, user_id)
 );
+
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'New';
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS internal_note text NOT NULL DEFAULT '';
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 CREATE TABLE IF NOT EXISTS awards (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

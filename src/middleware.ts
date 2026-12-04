@@ -21,5 +21,9 @@ export const config = {
     "/create-profile/:path*",
     "/account",
     "/account/:path*",
+    "/casting",
+    "/casting/:path*",
+    "/my-applications",
+    "/my-applications/:path*",
   ],
 };

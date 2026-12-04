@@ -39,6 +39,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <div className="mt-6 flex gap-4 text-sm">
         <Link href="/pricing" className="text-amber-400">Change plan</Link>
         <Link href="/my-profile" className="text-amber-400">My profile</Link>
+        <Link href="/my-applications" className="text-amber-400">My applications</Link>
       </div>
     </div>
   );

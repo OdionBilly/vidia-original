@@ -1,6 +1,11 @@
 export const SESSION_COOKIE = "hub_session";
 
-const PRACTITIONER_PREFIXES = ["/my-profile", "/create-profile", "/account"];
+const PRACTITIONER_PREFIXES = [
+  "/my-profile",
+  "/create-profile",
+  "/account",
+  "/my-applications",
+];
 
 export type SessionAccess = {
   token: string;

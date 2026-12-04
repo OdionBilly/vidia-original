@@ -1,4 +1,5 @@
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { CREW_CATEGORIES } from "@/lib/constants";
 import { db } from "../db";
 import { comments, practitioners, ratings, users } from "../db/schema";
 import { fail, type Result } from "../validators";
@@ -6,6 +7,7 @@ import { fail, type Result } from "../validators";
 export type PractitionerFilters = {
   q?: string;
   category?: string;
+  group?: string;
   availability?: string;
   country?: string;
 };
@@ -18,9 +20,15 @@ export async function listPractitioners(filters: PractitionerFilters) {
   const where = [];
   if (filters.q) {
     const term = searchTerm(filters.q);
-    where.push(or(ilike(practitioners.fullName, term), ilike(practitioners.location, term), ilike(practitioners.bio, term)));
+    where.push(or(
+      ilike(practitioners.fullName, term),
+      ilike(practitioners.category, term),
+      ilike(practitioners.location, term),
+      ilike(practitioners.bio, term),
+    ));
   }
   if (filters.category) where.push(eq(practitioners.category, filters.category));
+  if (filters.group === "crew") where.push(inArray(practitioners.category, CREW_CATEGORIES));
   if (filters.availability) where.push(eq(practitioners.availability, filters.availability));
   if (filters.country && filters.country !== "ALL") where.push(eq(practitioners.countryCode, filters.country));
 

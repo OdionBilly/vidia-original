@@ -61,6 +61,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     const data = await listPractitioners({
       q: url.searchParams.get("q") ?? undefined,
       category: url.searchParams.get("category") ?? undefined,
+      group: url.searchParams.get("group") ?? undefined,
       availability: url.searchParams.get("availability") ?? undefined,
       country: url.searchParams.get("country") ?? undefined,
     });

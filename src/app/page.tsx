@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHeader, TalentCard } from "@/components/cards";
 import { CategoryIcon } from "@/components/category-icon";
+import { AnimatedHeroHeading } from "@/components/animated-hero-heading";
 import { HeroStage } from "@/components/hero-stage";
 import { CATEGORIES } from "@/lib/constants";
 import { categoryCounts, directoryStats, listPractitioners } from "@/server/modules/directory";
@@ -15,34 +16,40 @@ export default async function HomePage() {
   ]);
   const spotlight = featured.filter((person) => person.featured).slice(0, 4);
   const shown = spotlight.length ? spotlight : featured.slice(0, 4);
+  const actors = featured.filter((person) => person.category === "Actor");
+  const actorSpotlight = actors.filter((person) => person.featured).slice(0, 4);
+  const heroActors = actorSpotlight.length ? actorSpotlight : actors.slice(0, 4);
 
   return (
     <div>
       <HeroStage
+        actors={heroActors.map(({ id, fullName, location, profilePhoto }) => ({
+          id,
+          fullName,
+          location,
+          profilePhoto,
+        }))}
         footer={
-          <dl className="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-4">
+          <dl className="mx-auto grid max-w-3xl grid-cols-3 gap-4 text-center">
             {[
               [String(stats.practitioners), "Professionals"],
               [String(stats.countries), "Countries"],
               [String(openCalls), "Open calls"],
             ].map(([value, label]) => (
               <div key={label}>
-                <dt className="font-display text-3xl text-amber-400">{value}</dt>
-                <dd className="mt-1 text-xs tracking-widest text-zinc-300 uppercase">{label}</dd>
+                <dt className="font-display text-2xl text-amber-400">{value}</dt>
+                <dd className="mt-1 text-[10px] tracking-widest text-zinc-300 uppercase sm:text-xs">{label}</dd>
               </div>
             ))}
           </dl>
         }
       >
-        <p className="text-xs font-semibold tracking-[0.35em] text-amber-400 uppercase">Nollywood&apos;s premier talent platform</p>
-        <h1 className="mt-4 font-display text-5xl leading-tight font-bold sm:text-7xl">
-          Where Nollywood
-          <span className="block text-amber-400">Talent Meets Opportunity</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">
+        <p className="text-xs font-semibold tracking-[0.28em] text-amber-400 uppercase">Nollywood&apos;s premier talent platform</p>
+        <AnimatedHeroHeading />
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-300 sm:mt-5 sm:text-lg">
           Discover actors, directors, producers, and every creative professional powering the Nigerian film industry — and the wider continent — all in one place.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
           <Link href="/discover" className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950">Discover Talent</Link>
           <Link href="/create-profile" className="rounded-full border border-white/20 bg-black/30 px-5 py-2.5 text-sm backdrop-blur-sm">List Your Profile</Link>
         </div>

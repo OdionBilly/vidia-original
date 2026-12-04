@@ -16,6 +16,10 @@ export const CATEGORIES = [
   "Casting Director",
 ] as const;
 
+export const CREW_CATEGORIES = CATEGORIES.filter(
+  (category) => category !== "Actor" && category !== "Producer",
+);
+
 export const AVAILABILITY = ["Available", "Busy", "Available for Select Projects"] as const;
 
 export const NEWS_CATEGORIES = [

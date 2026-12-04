@@ -7,11 +7,12 @@ import { AFRICAN_COUNTRIES } from "@/lib/countries";
 import { getViewerAccess, settlePayment, startCheckout } from "./modules/billing";
 import { addComment, requestFeatured, saveProfile, setFeatured, upsertRating } from "./modules/directory";
 import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateCountry } from "./modules/identity";
-import { applyToAudition, createAudition, publishNews, saveContact } from "./modules/industry";
+import { applyToAudition, createAudition, publishNews, saveContact, updateApplicationStatus } from "./modules/industry";
 import { homeForRole, openAccess } from "./auth-guard";
 import { clearSessionCookie, currentUser, setMarketCookie, setSessionCookie } from "./session";
 import {
   applicationSchema,
+  applicationStatusSchema,
   auditionSchema,
   commentSchema,
   contactSchema,
@@ -273,4 +274,24 @@ export async function requestFeatureAction() {
   if (!access.entitlements.requestFeatured) redirect("/pricing");
   await requestFeatured(user.id);
   redirect("/my-profile?requested=1");
+}
+
+export async function updateApplicationStatusAction(formData: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const parsed = applicationStatusSchema.safeParse(formData.get("status"));
+  if (!parsed.success) redirect("/casting");
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const internalNote = String(formData.get("internalNote") ?? "");
+  const result = await updateApplicationStatus(
+    applicationId,
+    user.id,
+    user.role,
+    parsed.data,
+    internalNote,
+  );
+  if (!result.ok) redirect(`/casting?error=${encodeURIComponent(result.error)}`);
+  revalidatePath("/casting");
+  revalidatePath("/my-applications");
+  redirect("/casting?updated=1");
 }

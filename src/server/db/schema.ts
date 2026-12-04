@@ -161,7 +161,10 @@ export const applications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     note: text("note").notNull().default(""),
+    status: text("status").notNull().default("New"),
+    internalNote: text("internal_note").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("applications_audition_user").on(table.auditionId, table.userId)],
 );

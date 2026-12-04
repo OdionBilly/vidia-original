@@ -53,6 +53,7 @@ export default async function AuditionPage({ params }: { params: Promise<{ id: s
               <li key={applicant.id} className="rounded-xl border border-white/10 p-4 text-sm">
                 <p className="font-medium">{applicant.name} · {applicant.email}</p>
                 <p className="mt-1 text-zinc-400">{applicant.note}</p>
+                <p className="mt-2 text-xs font-semibold text-amber-400">{applicant.status}</p>
               </li>
             ))}
           </ul>

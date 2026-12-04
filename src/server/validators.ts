@@ -89,6 +89,8 @@ export const applicationSchema = z.object({
   note: z.string().trim().max(1000).optional().default(""),
 });
 
+export const applicationStatusSchema = z.enum(["New", "Shortlisted", "Interview", "Selected", "Rejected"]);
+
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export function fail(error: string): Result<never> {
