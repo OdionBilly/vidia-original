@@ -3,13 +3,14 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { AFRICAN_COUNTRIES } from "@/lib/countries";
+import { z } from "zod";
+import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { getViewerAccess, settlePayment, startCheckout } from "./modules/billing";
-import { addComment, requestFeatured, saveProfile, setFeatured, upsertRating } from "./modules/directory";
-import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateCountry } from "./modules/identity";
+import { addComment, requestFeatured, saveProfile, setFeatured, togglePractitionerLike, upsertRating } from "./modules/directory";
+import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateState } from "./modules/identity";
 import { applyToAudition, createAudition, publishNews, saveContact, updateApplicationStatus } from "./modules/industry";
 import { homeForRole, openAccess } from "./auth-guard";
-import { clearSessionCookie, currentUser, setMarketCookie, setSessionCookie } from "./session";
+import { clearSessionCookie, currentUser, setSessionCookie } from "./session";
 import {
   applicationSchema,
   applicationStatusSchema,
@@ -23,7 +24,7 @@ import {
   registerSchema,
 } from "./validators";
 
-export type FormState = { error?: string; message?: string; preview?: string } | null;
+export type FormState = { error?: string; message?: string; preview?: string; liked?: boolean; likeCount?: number } | null;
 
 function issue(error: { issues: { message: string }[] }) {
   return { error: error.issues[0]?.message ?? "Check the form and try again." };
@@ -34,13 +35,15 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
-    countryCode: formData.get("countryCode"),
+    accountType: formData.get("accountType"),
+    practitionerType: formData.get("practitionerType") || undefined,
+    state: formData.get("state"),
   });
   if (!parsed.success) return issue(parsed.error);
   const result = await registerUser(parsed.data);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token, result.data.role);
-  redirect(homeForRole(result.data.role));
+  await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
+  redirect(homeForRole(result.data.role, result.data.accountType));
 }
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -48,8 +51,8 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return issue(parsed.error);
   const result = await loginUser(parsed.data.email, parsed.data.password);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token, result.data.role);
-  redirect(homeForRole(result.data.role));
+  await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
+  redirect(homeForRole(result.data.role, result.data.accountType));
 }
 
 export async function logoutAction() {
@@ -78,25 +81,16 @@ export async function resetAction(_prev: FormState, formData: FormData): Promise
   if (password.length < 8) return { error: "Use at least 8 characters." };
   const result = await resetPassword(token, password);
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token, result.data.role);
-  redirect(homeForRole(result.data.role));
+  await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
+  redirect(homeForRole(result.data.role, result.data.accountType));
 }
 
-export async function setMarketAction(formData: FormData) {
-  const code = String(formData.get("country") ?? "NG");
-  if (AFRICAN_COUNTRIES.some((country) => country.code === code)) {
-    await setMarketCookie(code);
-  }
-  redirect(String(formData.get("next") ?? "/"));
-}
-
-export async function updateCountryAction(formData: FormData) {
+export async function updateStateAction(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/login");
-  const code = String(formData.get("countryCode") ?? "");
-  if (!AFRICAN_COUNTRIES.some((country) => country.code === code)) return;
-  await updateCountry(user.id, code);
-  await setMarketCookie(code);
+  const parsedState = z.enum(NIGERIAN_STATES).safeParse(formData.get("state"));
+  if (!parsedState.success) redirect("/account?stateError=1");
+  await updateState(user.id, parsedState.data);
   revalidatePath("/account");
   redirect("/account");
 }
@@ -104,11 +98,13 @@ export async function updateCountryAction(formData: FormData) {
 export async function profileAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) redirect("/login");
+  const access = await getViewerAccess(user.id, user.role, user.countryCode);
+  if (!access.entitlements.publishProfile) return { error: "Only practitioner accounts can create a profile." };
   const parsed = profileSchema.safeParse({
     fullName: formData.get("fullName"),
     category: formData.get("category"),
     location: formData.get("location"),
-    countryCode: formData.get("countryCode"),
+    countryCode: "NG",
     experienceYears: formData.get("experienceYears"),
     availability: formData.get("availability"),
     rateRange: formData.get("rateRange"),
@@ -118,6 +114,7 @@ export async function profileAction(_prev: FormState, formData: FormData): Promi
     instagram: formData.get("instagram"),
     website: formData.get("website"),
     showreelUrl: formData.get("showreelUrl"),
+    clipUrl: formData.get("clipUrl"),
     profilePhoto: formData.get("profilePhoto"),
     notableWorks: formData.get("notableWorks"),
   });
@@ -146,6 +143,19 @@ export async function rateAction(_prev: FormState, formData: FormData): Promise<
   return { message: "Rating saved." };
 }
 
+export async function likeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user) return { error: "Sign in to like a practitioner." };
+  const parsed = ratingSchema.pick({ practitionerId: true }).safeParse({
+    practitionerId: formData.get("practitionerId"),
+  });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await togglePractitionerLike(user.id, parsed.data.practitionerId);
+  if (!result.ok) return { error: result.error };
+  revalidatePath(`/practitioner/${parsed.data.practitionerId}`);
+  return { liked: result.data.liked, likeCount: result.data.count };
+}
+
 export async function commentAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
   if (!user) return { error: "Sign in to share a reaction." };
@@ -158,7 +168,11 @@ export async function commentAction(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return issue(parsed.error);
   const result = await addComment(user.id, parsed.data);
   if (!result.ok) return { error: result.error };
-  revalidatePath("/");
+  if (parsed.data.targetType === "practitioner") {
+    revalidatePath(`/practitioner/${parsed.data.targetId}`);
+  } else {
+    revalidatePath("/news/[slug]", "page");
+  }
   return { message: "Reaction posted." };
 }
 
@@ -221,7 +235,7 @@ export async function auditionAction(_prev: FormState, formData: FormData): Prom
     productionType: formData.get("productionType"),
     status: formData.get("status"),
     location: formData.get("location"),
-    countryCode: formData.get("countryCode"),
+    countryCode: "NG",
     isOnline: formData.get("isOnline") === "on",
     auditionDate: formData.get("auditionDate") || "",
     deadline: formData.get("deadline") || "",
@@ -247,7 +261,7 @@ export async function newsAction(_prev: FormState, formData: FormData): Promise<
     category: formData.get("category"),
     excerpt: formData.get("excerpt"),
     content: formData.get("content"),
-    countryCode: formData.get("countryCode"),
+    countryCode: "NG",
     coverImage: formData.get("coverImage"),
   });
   if (!parsed.success) return issue(parsed.error);

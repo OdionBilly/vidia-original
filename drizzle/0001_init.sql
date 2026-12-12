@@ -5,10 +5,19 @@ CREATE TABLE IF NOT EXISTS users (
   name text NOT NULL,
   role text NOT NULL DEFAULT 'member',
   country_code text NOT NULL DEFAULT 'NG',
+  state text NOT NULL DEFAULT '',
+  account_type text NOT NULL DEFAULT 'practitioner',
+  practitioner_type text,
   reset_token text,
   reset_expires timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS state text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type text NOT NULL DEFAULT 'practitioner';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS practitioner_type text;
+UPDATE users SET country_code = 'NG';
+UPDATE users SET practitioner_type = 'Actor' WHERE account_type = 'practitioner' AND practitioner_type IS NULL;
 
 CREATE TABLE IF NOT EXISTS sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -47,6 +56,20 @@ CREATE TABLE IF NOT EXISTS practitioners (
 CREATE INDEX IF NOT EXISTS practitioners_category_idx ON practitioners (category);
 CREATE INDEX IF NOT EXISTS practitioners_country_idx ON practitioners (country_code);
 CREATE INDEX IF NOT EXISTS practitioners_featured_idx ON practitioners (featured);
+UPDATE practitioners SET country_code = 'NG';
+UPDATE users AS account
+SET practitioner_type = practitioner.category
+FROM practitioners AS practitioner
+WHERE practitioner.user_id = account.id
+  AND account.account_type = 'practitioner';
+
+CREATE TABLE IF NOT EXISTS practitioner_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  practitioner_id uuid NOT NULL REFERENCES practitioners(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (practitioner_id, user_id)
+);
 
 CREATE TABLE IF NOT EXISTS ratings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -224,6 +247,10 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   current_period_end timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+UPDATE users
+SET practitioner_type = 'Producer'
+WHERE id IN (SELECT user_id FROM subscriptions WHERE plan_code = 'studio');
 
 CREATE TABLE IF NOT EXISTS payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

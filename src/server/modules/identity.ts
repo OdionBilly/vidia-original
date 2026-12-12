@@ -4,6 +4,7 @@ import { sessions, users } from "../db/schema";
 import { hashPassword, newToken, verifyPassword } from "../passwords";
 import { fail, type Result } from "../validators";
 import { sendNotification } from "./notifications";
+import type { AccountType } from "@/lib/constants";
 
 const SESSION_DAYS = 30;
 
@@ -11,27 +12,37 @@ export async function registerUser(input: {
   name: string;
   email: string;
   password: string;
-  countryCode: string;
-}): Promise<Result<{ token: string; role: string }>> {
+  state: string;
+  accountType: AccountType;
+  practitionerType?: string;
+}): Promise<Result<{ token: string; role: string; accountType: AccountType }>> {
   const email = input.email.toLowerCase();
   const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   if (existing) return fail("An account with that email already exists.");
   const passwordHash = await hashPassword(input.password);
   const [user] = await db
     .insert(users)
-    .values({ email, name: input.name, passwordHash, countryCode: input.countryCode })
+    .values({
+      email,
+      name: input.name,
+      passwordHash,
+      countryCode: "NG",
+      state: input.state,
+      accountType: input.accountType,
+      practitionerType: input.accountType === "practitioner" ? input.practitionerType ?? null : null,
+    })
     .returning();
   const token = await openSession(user.id);
-  return { ok: true, data: { token, role: user.role } };
+  return { ok: true, data: { token, role: user.role, accountType: normalizeAccountType(user.accountType) } };
 }
 
-export async function loginUser(email: string, password: string): Promise<Result<{ token: string; role: string }>> {
+export async function loginUser(email: string, password: string): Promise<Result<{ token: string; role: string; accountType: AccountType }>> {
   const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return fail("Email or password is incorrect.");
   }
   const token = await openSession(user.id);
-  return { ok: true, data: { token, role: user.role } };
+  return { ok: true, data: { token, role: user.role, accountType: normalizeAccountType(user.accountType) } };
 }
 
 export async function logoutUser(token: string | undefined) {
@@ -55,7 +66,7 @@ export async function requestPasswordReset(email: string, origin: string) {
   return { preview: process.env.NODE_ENV === "production" ? null : link };
 }
 
-export async function resetPassword(token: string, password: string): Promise<Result<{ token: string; role: string }>> {
+export async function resetPassword(token: string, password: string): Promise<Result<{ token: string; role: string; accountType: AccountType }>> {
   const [user] = await db.select().from(users).where(eq(users.resetToken, token)).limit(1);
   if (!user || !user.resetExpires || user.resetExpires.getTime() < Date.now()) {
     return fail("That reset link is invalid or has expired.");
@@ -65,11 +76,11 @@ export async function resetPassword(token: string, password: string): Promise<Re
     .set({ passwordHash: await hashPassword(password), resetToken: null, resetExpires: null })
     .where(eq(users.id, user.id));
   const session = await openSession(user.id);
-  return { ok: true, data: { token: session, role: user.role } };
+  return { ok: true, data: { token: session, role: user.role, accountType: normalizeAccountType(user.accountType) } };
 }
 
-export async function updateCountry(userId: string, countryCode: string) {
-  await db.update(users).set({ countryCode }).where(eq(users.id, userId));
+export async function updateState(userId: string, state: string) {
+  await db.update(users).set({ state, countryCode: "NG" }).where(eq(users.id, userId));
 }
 
 async function openSession(userId: string) {
@@ -77,6 +88,10 @@ async function openSession(userId: string) {
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   await db.insert(sessions).values({ userId, token, expiresAt });
   return token;
+}
+
+function normalizeAccountType(value: string): AccountType {
+  return value === "practitioner" ? "practitioner" : "fan";
 }
 
 export async function sessionUserId(token: string) {

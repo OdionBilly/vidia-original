@@ -17,6 +17,115 @@ body {
   font-family: var(--font-sans);
 }
 
+html[data-theme="light"] body {
+  background: #fafaf9;
+  color: #18181b;
+}
+
+html[data-theme="light"] .bg-zinc-950,
+html[data-theme="light"] .bg-zinc-950\/80 {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] :is(.bg-zinc-900\/40, .bg-zinc-900\/60, .bg-zinc-900\/70) {
+  background-color: rgb(244 244 245 / 0.9);
+}
+
+html[data-theme="light"] :is(.bg-white\/5, .bg-white\/10) {
+  background-color: rgb(24 24 27 / 0.05);
+}
+
+html[data-theme="light"] :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20) {
+  border-color: rgb(24 24 27 / 0.14);
+}
+
+html[data-theme="light"] :is(.text-white, .text-zinc-50, .text-zinc-100, .text-zinc-200, .text-zinc-300) {
+  color: #27272a;
+}
+
+html[data-theme="light"] :is(.text-zinc-400, .text-zinc-500) {
+  color: #52525b;
+}
+
+html[data-theme="light"] .text-zinc-600 {
+  color: #3f3f46;
+}
+
+html[data-theme="light"] :is(.text-amber-300, .text-amber-400) {
+  color: #92400e;
+}
+
+html[data-theme="light"] .text-red-300 {
+  color: #b91c1c;
+}
+
+html[data-theme="light"] .text-emerald-300 {
+  color: #047857;
+}
+
+html[data-theme="light"] .text-purple-300 {
+  color: #6b21a8;
+}
+
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+  color: #18181b;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #71717a;
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] {
+  color: #f5f5f4;
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] :is(.bg-zinc-900\/70, .border-white\/10, .border-white\/15) {
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] .bg-zinc-900\/70 {
+  background-color: rgb(24 24 27 / 0.7);
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] :is(.text-white, .text-zinc-200, .text-zinc-300) {
+  color: #f4f4f5;
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] .text-zinc-400 {
+  color: #a1a1aa;
+}
+
+html[data-theme="light"] [data-theme-surface="dark"] :is(.text-amber-300, .text-amber-400) {
+  color: #fbbf24;
+}
+
+html[data-theme="light"] .hero-stage {
+  background-color: #ffffff;
+  color: #18181b;
+}
+
+html[data-theme="light"] .hero-stage > :is(.hero-glow, .hero-accent-glow) {
+  display: none;
+}
+
+html[data-theme="light"] .availability-badge {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+html[data-theme="light"] .prose-hub p,
+html[data-theme="light"] .prose-hub li {
+  color: #3f3f46;
+}
+
+html[data-theme="light"] .prose-hub blockquote,
+html[data-theme="light"] .prose-hub strong {
+  color: #18181b;
+}
+
 ::selection {
   background: #f5b400;
   color: #1a1300;
@@ -91,11 +200,29 @@ body {
   pointer-events: none;
 }
 
+@keyframes hero-char-enter {
+  from {
+    filter: blur(2px);
+    opacity: 0;
+    transform: translateY(0.28em);
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-char-enter {
+  animation: hero-char-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-drift,
   .hero-actor-enter,
   .hero-copy-enter,
-  .hero-copy-exit {
+  .hero-copy-exit,
+  .hero-char-enter {
     animation: none;
   }
 }

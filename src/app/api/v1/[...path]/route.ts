@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getViewerAccess, plansForCountry, settlePayment, startCheckout } from "@/server/modules/billing";
-import { addComment, getPractitioner, listPractitioners, saveProfile, upsertRating } from "@/server/modules/directory";
+import { addComment, getPractitioner, listPractitioners, saveProfile, togglePractitionerLike, upsertRating } from "@/server/modules/directory";
 import { loginUser, logoutUser, registerUser } from "@/server/modules/identity";
 import { applyToAudition, getAudition, listAuditions, listAwards, listGuilds, listMovies, listNews, saveContact } from "@/server/modules/industry";
 import { openAccess } from "@/server/auth-guard";
@@ -52,6 +52,9 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
         name: user.name,
         role: user.role,
         countryCode: user.countryCode,
+        state: user.state,
+        accountType: user.accountType,
+        practitionerType: user.practitionerType,
         access,
       },
     });
@@ -63,7 +66,6 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
       category: url.searchParams.get("category") ?? undefined,
       group: url.searchParams.get("group") ?? undefined,
       availability: url.searchParams.get("availability") ?? undefined,
-      country: url.searchParams.get("country") ?? undefined,
     });
     return json({ ok: true, data });
   }
@@ -78,7 +80,6 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
     const data = await listAuditions({
       status: url.searchParams.get("status") ?? undefined,
       type: url.searchParams.get("type") ?? undefined,
-      country: url.searchParams.get("country") ?? undefined,
     });
     return json({ ok: true, data });
   }
@@ -112,7 +113,7 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await registerUser(parsed.data);
     if (!result.ok) return json(result, 400);
-    await setSessionCookie(result.data.token, result.data.role);
+    await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
     return json({ ok: true, data: { signedIn: true } });
   }
 
@@ -121,8 +122,8 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await loginUser(parsed.data.email, parsed.data.password);
     if (!result.ok) return json(result, 401);
-    await setSessionCookie(result.data.token, result.data.role);
-    return json({ ok: true, data: { signedIn: true, role: result.data.role } });
+    await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
+    return json({ ok: true, data: { signedIn: true, role: result.data.role, accountType: result.data.accountType } });
   }
 
   if (key === "auth/logout") {
@@ -143,6 +144,10 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
   if (!user) return json({ ok: false, error: "Sign in required." }, 401);
 
   if (key === "practitioners") {
+    const access = await getViewerAccess(user.id, user.role, user.countryCode);
+    if (!access.entitlements.publishProfile) {
+      return json({ ok: false, error: "Only practitioner accounts can create a profile." }, 403);
+    }
     const parsed = profileSchema.safeParse(body);
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await saveProfile(user.id, parsed.data);
@@ -165,6 +170,13 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
     });
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
     const result = await addComment(user.id, parsed.data);
+    return json(result, result.ok ? 200 : 400);
+  }
+
+  if (path[0] === "practitioners" && path[2] === "likes") {
+    const practitionerId = z.string().uuid().safeParse(path[1]);
+    if (!practitionerId.success) return json({ ok: false, error: "Practitioner id must be a UUID." }, 400);
+    const result = await togglePractitionerLike(user.id, practitionerId.data);
     return json(result, result.ok ? 200 : 400);
   }
 

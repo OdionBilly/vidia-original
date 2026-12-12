@@ -2,7 +2,7 @@ import { and, eq, gt, or } from "drizzle-orm";
 import { billingCurrency } from "@/lib/countries";
 import { resolveEntitlements, type Entitlements } from "@/lib/entitlements";
 import { db } from "../db";
-import { payments, plans, subscriptions } from "../db/schema";
+import { payments, plans, subscriptions, users } from "../db/schema";
 import { fail, type Result } from "../validators";
 import { initializeTransaction, paystackConfigured, verifyTransaction } from "./paystack";
 
@@ -16,9 +16,22 @@ export type ViewerAccess = {
 
 export async function getViewerAccess(userId: string | null, role = "member", countryCode = "NG"): Promise<ViewerAccess> {
   if (!userId) {
-    return { userId: null, countryCode, planCode: null, active: false, entitlements: resolveEntitlements(role, null, false) };
+    return {
+      userId: null,
+      countryCode,
+      planCode: null,
+      active: false,
+      entitlements: resolveEntitlements(role, null, false, "fan"),
+    };
   }
-  const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1);
+  const [[subscription], [account]] = await Promise.all([
+    db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1),
+    db
+      .select({ accountType: users.accountType, practitionerType: users.practitionerType })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+  ]);
   const active = Boolean(
     subscription &&
       subscription.status === "active" &&
@@ -30,7 +43,13 @@ export async function getViewerAccess(userId: string | null, role = "member", co
     countryCode: subscription?.countryCode || countryCode,
     planCode: active ? subscription!.planCode : null,
     active,
-    entitlements: resolveEntitlements(role, subscription?.planCode ?? null, active),
+    entitlements: resolveEntitlements(
+      role,
+      subscription?.planCode ?? null,
+      active,
+      account?.accountType ?? "fan",
+      account?.practitionerType ?? null,
+    ),
   };
 }
 

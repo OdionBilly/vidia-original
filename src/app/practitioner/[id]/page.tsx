@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CommentForm, RatingForm } from "@/components/engagement-forms";
+import { CommentForm, LikeForm, RatingForm, ShareProfileButton } from "@/components/engagement-forms";
 import { Portrait } from "@/components/portrait";
 import { countryByCode } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
@@ -11,10 +11,10 @@ export const metadata = { title: "Practitioner Profile" };
 
 export default async function PractitionerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getPractitioner(id);
-  if (!data) notFound();
   const user = await currentUser();
-  const { person, score, reviews, comments } = data;
+  const data = await getPractitioner(id, user?.id);
+  if (!data) notFound();
+  const { person, score, reviews, comments, likeCount, liked } = data;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[320px_1fr]">
@@ -40,12 +40,36 @@ export default async function PractitionerPage({ params }: { params: Promise<{ i
         <Link href="/discover" className="text-sm text-zinc-500 hover:text-amber-400">Back to Discover</Link>
         <div className="mt-4 flex flex-wrap gap-2">
           {person.featured && <span className="rounded-full bg-amber-400 px-2 py-1 text-[10px] font-bold tracking-wider text-zinc-950 uppercase">Featured</span>}
-          <span className="rounded-full border border-white/10 px-2 py-1 text-xs">{person.availability}</span>
+          <span className="availability-badge rounded-full border border-white/10 px-2 py-1 text-xs">{person.availability}</span>
         </div>
         <h1 className="mt-3 font-display text-4xl font-bold">{person.fullName}</h1>
         <p className="mt-2 text-amber-400">{person.category}</p>
         <p className="mt-1 text-sm text-zinc-400">{person.location} · {countryByCode(person.countryCode).name}</p>
         <p className="mt-1 text-sm text-zinc-500">{person.experienceYears} years experience</p>
+        <div className="mt-4 flex flex-wrap items-start gap-3">
+          {user ? (
+            <LikeForm practitionerId={person.id} initialCount={likeCount} initialLiked={liked} />
+          ) : (
+            <Link href="/login" className="inline-flex items-center rounded-full border border-white/15 px-4 py-2 text-sm">
+              <span className="mr-2" aria-hidden="true">♥</span>Like · {likeCount}
+            </Link>
+          )}
+          <ShareProfileButton />
+        </div>
+        {person.clipUrl && (
+          <section className="mt-8">
+            <h2 className="font-display text-2xl">Video reel</h2>
+            <video
+              src={person.clipUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="mt-3 aspect-video w-full rounded-xl border border-white/10 bg-black"
+            >
+              Your browser does not support video playback.
+            </video>
+          </section>
+        )}
         {person.rateRange && <p className="mt-4 text-sm">Rate: {person.rateRange}</p>}
         <h2 className="mt-10 font-display text-2xl">About</h2>
         <p className="mt-3 leading-relaxed whitespace-pre-wrap text-zinc-300">{person.bio}</p>

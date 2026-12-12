@@ -41,7 +41,7 @@ export default async function AuditionPage({ params }: { params: Promise<{ id: s
         {user && applied && <p className="mt-3 text-sm text-emerald-300">You have already applied.</p>}
         {user && !applied && access?.entitlements.applyToAuditions && audition.status !== "Closed" && <div className="mt-4"><ApplyForm auditionId={audition.id} /></div>}
         {user && !applied && !access?.entitlements.applyToAuditions && (
-          <p className="mt-3 text-sm text-zinc-400">Applying requires a Talent or Studio plan. <Link href="/pricing" className="text-amber-400">See pricing</Link></p>
+          <p className="mt-3 text-sm text-zinc-400">Audition applications are available to practitioner accounts. <Link href="/register" className="text-amber-400">Join as a practitioner</Link></p>
         )}
         <p className="mt-4 text-sm text-zinc-500">Casting contact: {audition.contactEmail} {audition.contactPhone}</p>
       </div>

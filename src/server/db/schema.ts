@@ -19,6 +19,9 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   role: text("role").notNull().default("member"),
   countryCode: text("country_code").notNull().default("NG"),
+  state: text("state").notNull().default(""),
+  accountType: text("account_type").notNull().default("practitioner"),
+  practitionerType: text("practitioner_type"),
   resetToken: text("reset_token"),
   resetExpires: timestamp("reset_expires", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -78,6 +81,21 @@ export const ratings = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [unique("ratings_practitioner_user").on(table.practitionerId, table.userId)],
+);
+
+export const practitionerLikes = pgTable(
+  "practitioner_likes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    practitionerId: uuid("practitioner_id")
+      .notNull()
+      .references(() => practitioners.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [unique("practitioner_likes_user").on(table.practitionerId, table.userId)],
 );
 
 export const comments = pgTable("comments", {

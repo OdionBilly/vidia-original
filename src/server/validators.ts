@@ -1,14 +1,22 @@
 import { z } from "zod";
-import { AFRICAN_COUNTRIES } from "@/lib/countries";
-import { AUDITION_STATUSES, AVAILABILITY, CATEGORIES, NEWS_CATEGORIES, PRODUCTION_TYPES } from "@/lib/constants";
-
-const country = z.string().refine((code) => AFRICAN_COUNTRIES.some((item) => item.code === code), "Choose a country");
+import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { ACCOUNT_TYPES, AUDITION_STATUSES, AVAILABILITY, CATEGORIES, NEWS_CATEGORIES, PRODUCTION_TYPES } from "@/lib/constants";
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(160),
   password: z.string().min(8).max(80),
-  countryCode: country,
+  accountType: z.enum(ACCOUNT_TYPES),
+  practitionerType: z.enum(CATEGORIES).optional(),
+  state: z.enum(NIGERIAN_STATES),
+}).superRefine((account, context) => {
+  if (account.accountType === "practitioner" && !account.practitionerType) {
+    context.addIssue({
+      code: "custom",
+      path: ["practitionerType"],
+      message: "Choose your practitioner role.",
+    });
+  }
 });
 
 export const loginSchema = z.object({
@@ -20,7 +28,7 @@ export const profileSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   category: z.enum(CATEGORIES),
   location: z.string().trim().min(2).max(120),
-  countryCode: country,
+  countryCode: z.literal("NG"),
   experienceYears: z.coerce.number().int().min(0).max(80),
   availability: z.enum(AVAILABILITY),
   rateRange: z.string().trim().max(120).optional().default(""),
@@ -30,6 +38,7 @@ export const profileSchema = z.object({
   instagram: z.string().trim().max(80).optional().default(""),
   website: z.string().trim().max(200).optional().default(""),
   showreelUrl: z.string().trim().max(300).optional().default(""),
+  clipUrl: z.string().trim().max(500).optional().default(""),
   profilePhoto: z.string().trim().max(500).optional().default(""),
   notableWorks: z.string().trim().max(500).optional().default(""),
 });
@@ -63,7 +72,7 @@ export const auditionSchema = z.object({
   productionType: z.enum(PRODUCTION_TYPES),
   status: z.enum(AUDITION_STATUSES),
   location: z.string().trim().min(2).max(160),
-  countryCode: country,
+  countryCode: z.literal("NG"),
   isOnline: z.boolean().optional().default(false),
   auditionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
@@ -80,7 +89,7 @@ export const newsSchema = z.object({
   category: z.enum(NEWS_CATEGORIES),
   excerpt: z.string().trim().min(10).max(400),
   content: z.string().trim().min(20).max(20000),
-  countryCode: country,
+  countryCode: z.literal("NG"),
   coverImage: z.string().trim().max(500).optional().default(""),
 });
 

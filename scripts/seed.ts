@@ -37,7 +37,7 @@ function list(value: unknown) {
 
 export async function seed() {
   await db.execute(sql.raw(`TRUNCATE TABLE
-    notifications, payments, subscriptions, applications, comments, ratings,
+    notifications, payments, subscriptions, applications, comments, practitioner_likes, ratings,
     contact_messages, auditions, practitioners, news_articles, movies, awards,
     guilds, history_eras, jobs, plans, sessions, users
     RESTART IDENTITY CASCADE`));
@@ -54,6 +54,9 @@ export async function seed() {
       passwordHash: adminPassword,
       role: "admin",
       countryCode: "NG",
+      state: "Lagos",
+      accountType: "practitioner",
+      practitionerType: "Casting Director",
     })
     .returning();
   const [talent] = await db
@@ -64,6 +67,9 @@ export async function seed() {
       passwordHash: talentPassword,
       role: "member",
       countryCode: "NG",
+      state: "Lagos",
+      accountType: "practitioner",
+      practitionerType: "Actor",
     })
     .returning();
   const [studio] = await db
@@ -74,6 +80,9 @@ export async function seed() {
       passwordHash: studioPassword,
       role: "member",
       countryCode: "NG",
+      state: "Lagos",
+      accountType: "practitioner",
+      practitionerType: "Producer",
     })
     .returning();
 
@@ -148,43 +157,43 @@ export async function seed() {
 
   await db.insert(practitioners).values([
     {
-      fullName: "Ama Serwaa",
+      fullName: "Adaeze Okafor",
       category: "Actor",
-      location: "Accra, Ghana",
-      countryCode: "GH",
+      location: "Lagos, Nigeria",
+      countryCode: "NG",
       experienceYears: 9,
       availability: "Available for Select Projects",
-      rateRange: "GH₵2,000 - GH₵12,000 per project",
-      bio: "Ghanaian actor moving between Accra television and co-productions with Lagos. Known for quiet, precise performances in contemporary drama.",
-      email: "ama@example.com",
-      instagram: "ama.serwaa",
+      rateRange: "₦200,000 - ₦1,200,000 per project",
+      bio: "Nigerian actor known for nuanced performances in contemporary drama and film.",
+      email: "adaeze@example.com",
+      instagram: "adaeze.okafor",
       profilePhoto: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=800&h=1000&fit=crop",
-      notableWorks: ["Accra After Rain", "The Ferry"],
+      notableWorks: ["The Lagos Story", "The Ferry"],
       featured: true,
     },
     {
-      fullName: "Wanjiku Mwangi",
+      fullName: "Amina Yusuf",
       category: "Director",
-      location: "Nairobi, Kenya",
-      countryCode: "KE",
+      location: "Abuja, Nigeria",
+      countryCode: "NG",
       experienceYears: 11,
       availability: "Available",
-      rateRange: "KES 150,000 - KES 800,000 per project",
-      bio: "Director of photography-trained filmmaker shooting drama and branded films across Nairobi and the coast.",
-      email: "wanjiku@example.com",
+      rateRange: "₦150,000 - ₦800,000 per project",
+      bio: "Nigerian filmmaker shooting drama and branded films across Abuja and Lagos.",
+      email: "amina@example.com",
       profilePhoto: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800&h=1000&fit=crop",
       notableWorks: ["Railway Children", "Night Market"],
     },
     {
-      fullName: "Thabo Molefe",
+      fullName: "Tunde Adebayo",
       category: "Cinematographer",
-      location: "Johannesburg, South Africa",
-      countryCode: "ZA",
+      location: "Enugu, Nigeria",
+      countryCode: "NG",
       experienceYears: 14,
       availability: "Busy",
-      rateRange: "R8,000 - R25,000 per day",
-      bio: "Cinematographer working on series and commercials, with a preference for available light and night exteriors.",
-      email: "thabo@example.com",
+      rateRange: "₦80,000 - ₦250,000 per day",
+      bio: "Nigerian cinematographer working on series and commercials, with a preference for available light and night exteriors.",
+      email: "tunde@example.com",
       profilePhoto: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&h=1000&fit=crop",
       notableWorks: ["Gold Dust", "Inner City"],
     },
@@ -249,18 +258,18 @@ export async function seed() {
     });
   }
   await db.insert(movies).values({
-    title: "Accra After Rain",
+    title: "Lagos After Rain",
     synopsis: "A radio host and a ferry captain share one long night after a storm shuts the harbour, and decide whether to leave the city.",
     tagline: "The city waits. They don't.",
-    director: "Kwesi Mensah",
-    producer: "Labadi Pictures",
+    director: "Kunle Afolayan",
+    producer: "Lagos Pictures",
     genres: ["Drama", "Romance"],
     status: "Streaming",
     rating: 4.2,
     posterUrl: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=600&fit=crop",
     platforms: ["Showmax"],
     releaseDate: "2025-08-12",
-    countryCode: "GH",
+    countryCode: "NG",
     featured: true,
   });
 
@@ -413,14 +422,6 @@ export async function seed() {
   await db.insert(plans).values([
     { code: "talent", name: "Talent", description: "For practitioners who want to be found and to apply.", amountMinor: 500000, currency: "NGN", countryCode: "NG", features: talentFeatures },
     { code: "studio", name: "Studio", description: "For producers and casting teams posting real calls.", amountMinor: 2500000, currency: "NGN", countryCode: "NG", features: studioFeatures },
-    { code: "talent", name: "Talent", description: "For practitioners who want to be found and to apply.", amountMinor: 20000, currency: "GHS", countryCode: "GH", features: talentFeatures },
-    { code: "studio", name: "Studio", description: "For producers and casting teams posting real calls.", amountMinor: 100000, currency: "GHS", countryCode: "GH", features: studioFeatures },
-    { code: "talent", name: "Talent", description: "For practitioners who want to be found and to apply.", amountMinor: 150000, currency: "KES", countryCode: "KE", features: talentFeatures },
-    { code: "studio", name: "Studio", description: "For producers and casting teams posting real calls.", amountMinor: 750000, currency: "KES", countryCode: "KE", features: studioFeatures },
-    { code: "talent", name: "Talent", description: "For practitioners who want to be found and to apply.", amountMinor: 14900, currency: "ZAR", countryCode: "ZA", features: talentFeatures },
-    { code: "studio", name: "Studio", description: "For producers and casting teams posting real calls.", amountMinor: 74900, currency: "ZAR", countryCode: "ZA", features: studioFeatures },
-    { code: "talent", name: "Talent", description: "For practitioners who want to be found and to apply.", amountMinor: 900, currency: "USD", countryCode: null, features: talentFeatures },
-    { code: "studio", name: "Studio", description: "For producers and casting teams posting real calls.", amountMinor: 4900, currency: "USD", countryCode: null, features: studioFeatures },
   ]);
 
   const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);

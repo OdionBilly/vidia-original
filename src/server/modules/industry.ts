@@ -41,7 +41,7 @@ export async function publishNews(input: {
   if (clash) slug = `${slug}-${Date.now().toString().slice(-4)}`;
   const [row] = await db
     .insert(newsArticles)
-    .values({ ...input, slug, featured: false })
+    .values({ ...input, countryCode: "NG", slug, featured: false })
     .returning();
   return row;
 }
@@ -60,24 +60,16 @@ export async function getMovie(id: string) {
   return movie ?? null;
 }
 
-export async function listAuditions(filters: { status?: string; type?: string; country?: string }) {
+export async function listAuditions(filters: { status?: string; type?: string }) {
   const where = [];
   if (filters.status) where.push(eq(auditions.status, filters.status));
   if (filters.type) where.push(eq(auditions.productionType, filters.type));
-  if (filters.country && filters.country !== "ALL") where.push(eq(auditions.countryCode, filters.country));
+  where.push(eq(auditions.countryCode, "NG"));
   return db
     .select()
     .from(auditions)
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(auditions.auditionDate));
-}
-
-export async function openAuditionCount() {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(auditions)
-    .where(eq(auditions.status, "Open"));
-  return row?.count ?? 0;
 }
 
 export async function getAudition(id: string) {
@@ -122,7 +114,7 @@ export async function createAudition(
       productionType: input.productionType,
       status: input.status,
       location: input.location,
-      countryCode: input.countryCode,
+      countryCode: "NG",
       isOnline: input.isOnline,
       auditionDate: input.auditionDate || null,
       deadline: input.deadline || null,

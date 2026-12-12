@@ -1,33 +1,43 @@
 export const SESSION_COOKIE = "hub_session";
 
-const PRACTITIONER_PREFIXES = [
+const PROTECTED_PREFIXES = [
   "/my-profile",
   "/create-profile",
   "/account",
   "/my-applications",
 ];
 
+const PRACTITIONER_PREFIXES = ["/my-profile", "/create-profile", "/my-applications"];
+
 export type SessionAccess = {
   token: string;
   role: string;
+  accountType?: string;
   exp: number;
 };
 
-export function homeForRole(role: string) {
-  return role === "admin" ? "/admin" : "/my-profile";
+export function homeForRole(role: string, accountType = "practitioner") {
+  if (role === "admin") return "/admin";
+  return accountType === "fan" ? "/discover" : "/my-profile";
 }
 
 export function authorizeRequest(
   pathname: string,
-  access: Pick<SessionAccess, "role"> | null,
+  access: Pick<SessionAccess, "role" | "accountType"> | null,
 ): { allow: true } | { allow: false; redirect: string } {
   const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const protectedRoute = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
   const practitionerRoute = PRACTITIONER_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
-  if (!adminRoute && !practitionerRoute) return { allow: true };
+  if (!adminRoute && !protectedRoute) return { allow: true };
   if (!access) return { allow: false, redirect: "/login" };
-  if (adminRoute && access.role !== "admin") return { allow: false, redirect: "/my-profile" };
+  if (adminRoute && access.role !== "admin") {
+    return { allow: false, redirect: access.accountType === "fan" ? "/discover" : "/my-profile" };
+  }
+  if (practitionerRoute && access.accountType === "fan") return { allow: false, redirect: "/discover" };
   return { allow: true };
 }
 
@@ -54,7 +64,11 @@ export async function openAccess(sealed: string | undefined, secret = process.en
 function isAccess(value: unknown): value is SessionAccess {
   if (!value || typeof value !== "object") return false;
   const record = value as SessionAccess;
-  return typeof record.token === "string" && record.token.length > 0 && typeof record.role === "string" && typeof record.exp === "number";
+  return typeof record.token === "string" &&
+    record.token.length > 0 &&
+    typeof record.role === "string" &&
+    (record.accountType === undefined || record.accountType === "fan" || record.accountType === "practitioner") &&
+    typeof record.exp === "number";
 }
 
 const encoder = new TextEncoder();

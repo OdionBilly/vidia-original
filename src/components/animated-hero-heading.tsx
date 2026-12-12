@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 const HEADLINES = [
   { lead: "Your next role is", accent: "one click away." },
@@ -11,6 +11,35 @@ const HEADLINES = [
   { lead: "Be seen. Be cast.", accent: "Be unforgettable." },
   { lead: "Casting calls,", accent: "delivered to you." },
 ] as const;
+
+function AnimatedWords({ text, animate }: { text: string; animate: boolean }) {
+  let characterOffset = 0;
+  const words = text.split(" ");
+
+  return words.map((word, wordIndex) => {
+    const characters = Array.from(word);
+    const firstCharacter = characterOffset;
+    characterOffset += characters.length + 1;
+
+    return (
+      <Fragment key={`${word}-${wordIndex}`}>
+        {wordIndex > 0 && " "}
+        <span className="inline-block whitespace-nowrap">
+          {characters.map((character, characterIndex) => (
+            <span
+              key={`${character}-${characterIndex}`}
+              className={animate ? "hero-char-enter inline-block" : "inline-block"}
+              style={animate ? { animationDelay: `${(firstCharacter + characterIndex) * 18}ms` } : undefined}
+              aria-hidden="true"
+            >
+              {character}
+            </span>
+          ))}
+        </span>
+      </Fragment>
+    );
+  });
+}
 
 export function AnimatedHeroHeading() {
   const [index, setIndex] = useState(0);
@@ -39,7 +68,11 @@ export function AnimatedHeroHeading() {
   }, [index, reducedMotion]);
 
   return (
-    <h1 className="mt-4 min-h-[3.2em] font-display text-3xl leading-tight font-bold sm:min-h-[2.4em] sm:text-5xl xl:text-5xl">
+    <h1
+      aria-label={`${HEADLINES[index].lead} ${HEADLINES[index].accent}`}
+      aria-live="off"
+      className="mt-4 min-h-[3.2em] font-display text-3xl leading-tight font-bold sm:min-h-[2.4em] sm:text-5xl xl:text-5xl"
+    >
       <span className="grid">
         {previousIndex !== null && !reducedMotion && (
           <span
@@ -48,19 +81,23 @@ export function AnimatedHeroHeading() {
             onAnimationEnd={() => setPreviousIndex(null)}
             className="hero-copy-exit col-start-1 row-start-1"
           >
-            {HEADLINES[previousIndex].lead}
+            <AnimatedWords text={HEADLINES[previousIndex].lead} animate={false} />
             {" "}
-            <span className="block text-amber-400">{HEADLINES[previousIndex].accent}</span>
+            <span className="block text-amber-400">
+              <AnimatedWords text={HEADLINES[previousIndex].accent} animate={false} />
+            </span>
           </span>
         )}
         <span
           key={`enter-${index}`}
-          aria-live="off"
+          aria-hidden="true"
           className={`${reducedMotion ? "" : "hero-copy-enter"} col-start-1 row-start-1`}
         >
-          {HEADLINES[index].lead}
+          <AnimatedWords text={HEADLINES[index].lead} animate={!reducedMotion} />
           {" "}
-          <span className="block text-amber-400">{HEADLINES[index].accent}</span>
+          <span className="block text-amber-400">
+            <AnimatedWords text={HEADLINES[index].accent} animate={!reducedMotion} />
+          </span>
         </span>
       </span>
     </h1>

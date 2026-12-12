@@ -2,11 +2,10 @@
 
 import { useActionState } from "react";
 import { auditionAction, newsAction } from "@/server/actions";
-import { AFRICAN_COUNTRIES } from "@/lib/countries";
 import { AUDITION_STATUSES, NEWS_CATEGORIES, PRODUCTION_TYPES } from "@/lib/constants";
 import { Button, Field, Notice, fieldClass } from "./ui";
 
-export function AuditionForm({ countryCode, email }: { countryCode: string; email: string }) {
+export function AuditionForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(auditionAction, null);
   return (
     <form action={action} className="grid gap-4">
@@ -22,11 +21,6 @@ export function AuditionForm({ countryCode, email }: { countryCode: string; emai
         </Field>
       </div>
       <Field label="Location"><input name="location" required className={fieldClass} /></Field>
-      <Field label="Country">
-        <select name="countryCode" defaultValue={countryCode} className={fieldClass}>
-          {AFRICAN_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
-        </select>
-      </Field>
       <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" name="isOnline" /> Online / self-tape welcome</label>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Audition date"><input name="auditionDate" type="date" className={fieldClass} /></Field>
@@ -45,7 +39,7 @@ export function AuditionForm({ countryCode, email }: { countryCode: string; emai
   );
 }
 
-export function NewsForm({ countryCode }: { countryCode: string }) {
+export function NewsForm() {
   const [state, action, pending] = useActionState(newsAction, null);
   return (
     <form action={action} className="grid gap-4">
@@ -53,11 +47,6 @@ export function NewsForm({ countryCode }: { countryCode: string }) {
       <Field label="Title"><input name="title" required className={fieldClass} /></Field>
       <Field label="Category">
         <select name="category" className={fieldClass}>{NEWS_CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select>
-      </Field>
-      <Field label="Country">
-        <select name="countryCode" defaultValue={countryCode} className={fieldClass}>
-          {AFRICAN_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
-        </select>
       </Field>
       <Field label="Excerpt"><textarea name="excerpt" required rows={3} className={fieldClass} /></Field>
       <Field label="Cover image URL"><input name="coverImage" className={fieldClass} /></Field>

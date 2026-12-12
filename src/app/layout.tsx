@@ -11,7 +11,7 @@ const syne = Syne({ subsets: ["latin"], variable: "--font-syne" });
 
 export const metadata: Metadata = {
   title: { default: "TheNollyWoodHub", template: "%s | TheNollyWoodHub" },
-  description: "Where Nollywood talent meets opportunity. Discover actors, directors, producers, and the crew powering African film.",
+  description: "Where Nollywood talent meets opportunity. Discover actors, directors, producers, and the crew powering Nigeria's film industry.",
 };
 
 export const dynamic = "force-dynamic";
@@ -20,10 +20,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await currentUser();
   const access = user ? await getViewerAccess(user.id, user.role, user.countryCode) : null;
   return (
-    <html lang="en" className={`${outfit.variable} ${syne.variable}`}>
+    <html lang="en" data-theme="dark" className={`${outfit.variable} ${syne.variable}`}>
       <body>
         <SiteHeader
-          user={user ? { name: user.name, role: user.role, canManageCasting: Boolean(access?.entitlements.viewApplicants) } : null}
+          user={user ? {
+            name: user.name,
+            role: user.role,
+            accountType: user.accountType,
+            canManageCasting: Boolean(access?.entitlements.viewApplicants),
+          } : null}
         />
         <main className="min-h-screen pt-16 md:pt-20">{children}</main>
         <SiteFooter />

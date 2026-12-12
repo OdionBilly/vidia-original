@@ -49,15 +49,16 @@ export function HeroStage({
   }, [actors.length, index, playing]);
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/10 bg-[#09090b]">
+    <section className="hero-stage relative isolate overflow-hidden border-b border-white/10 bg-[#09090b]">
       <div className="hero-glow absolute inset-0 opacity-80" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_50%,rgba(245,180,0,0.08),transparent_42%)]" />
+      <div className="hero-accent-glow absolute inset-0 bg-[radial-gradient(ellipse_at_80%_50%,rgba(245,180,0,0.08),transparent_42%)]" />
       <div className="relative mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:py-10">
         <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,280px)] md:gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
           <div className="relative z-10">{children}</div>
           <div className="mx-auto w-full max-w-xs">
             {actor ? (
               <div
+                data-theme-surface="dark"
                 className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-zinc-900/70 p-2 shadow-2xl shadow-black/40"
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
@@ -142,10 +143,11 @@ export function HeroStage({
             ) : (
               <Link
                 href="/discover?category=Actor"
+                data-theme-surface="dark"
                 className="flex aspect-[16/9] flex-col justify-end rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-amber-400/15 via-zinc-900 to-zinc-950 p-6 sm:aspect-[5/4]"
               >
                 <p className="text-xs font-semibold tracking-[0.2em] text-amber-400 uppercase">The spotlight is yours</p>
-                <p className="mt-2 font-display text-2xl font-bold">Meet the next face of African cinema.</p>
+                <p className="mt-2 font-display text-2xl font-bold">Meet the next face of Nigerian cinema.</p>
                 <span className="mt-4 text-sm text-zinc-300">Explore actors <ArrowRight className="ml-1 inline h-4 w-4" /></span>
               </Link>
             )}

@@ -10,6 +10,7 @@ export const metadata = { title: "My Applications" };
 export default async function MyApplicationsPage() {
   const user = await currentUser();
   if (!user) redirect("/login");
+  if (user.accountType !== "practitioner") redirect("/discover");
   const applications = await listTalentApplications(user.id);
   return (
     <div>

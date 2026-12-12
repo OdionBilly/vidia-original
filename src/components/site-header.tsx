@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Clapperboard, Search } from "lucide-react";
 import { logoutAction } from "@/server/actions";
+import { ThemeToggle } from "./theme-toggle";
 
 const menus = [
   {
@@ -38,7 +39,7 @@ const menus = [
 export function SiteHeader({
   user,
 }: {
-  user: { name: string; role: string; canManageCasting?: boolean } | null;
+  user: { name: string; role: string; accountType: string; canManageCasting?: boolean } | null;
 }) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl">
@@ -86,6 +87,7 @@ export function SiteHeader({
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           {user ? (
             <details className="relative">
               <summary className="cursor-pointer list-none rounded-full border border-white/10 px-3 py-1.5 text-sm text-zinc-200">
@@ -93,8 +95,12 @@ export function SiteHeader({
               </summary>
               <div className="absolute right-0 z-20 mt-2 w-44 rounded-xl border border-white/10 bg-zinc-950 p-2 shadow-xl">
                 <Link href="/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">Account</Link>
-                <Link href="/my-profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">My Profile</Link>
-                <Link href="/my-applications" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">My Applications</Link>
+                {user.accountType === "practitioner" && (
+                  <>
+                    <Link href="/my-profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">My Profile</Link>
+                    <Link href="/my-applications" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">My Applications</Link>
+                  </>
+                )}
                 {user.canManageCasting && (
                   <Link href="/casting" className="block rounded-lg px-3 py-2 text-sm text-amber-400 hover:bg-white/5">Casting Desk</Link>
                 )}

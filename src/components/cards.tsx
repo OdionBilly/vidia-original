@@ -10,7 +10,7 @@ export function TalentCard({ person }: { person: Practitioner }) {
         <Portrait src={person.profilePhoto} name={person.fullName} className="h-full w-full transition duration-500 ease-out group-hover:scale-105" />
         <div className="absolute top-3 left-3 flex flex-wrap gap-2">
           {person.featured && <span className="rounded-full bg-amber-400 px-2 py-1 text-[10px] font-bold tracking-wider text-zinc-950 uppercase">Featured</span>}
-          <span className="rounded-full bg-black/70 px-2 py-1 text-[10px] text-white">{person.availability}</span>
+          <span className="availability-badge rounded-full bg-black/70 px-2 py-1 text-[10px] text-white">{person.availability}</span>
         </div>
       </div>
       <div className="space-y-1 p-4">

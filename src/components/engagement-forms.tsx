@@ -1,10 +1,66 @@
 "use client";
 
 import { useActionState } from "react";
-import { applyAction, commentAction, contactAction, rateAction } from "@/server/actions";
+import { useState } from "react";
+import { Heart, Share2 } from "lucide-react";
+import { applyAction, commentAction, contactAction, likeAction, rateAction } from "@/server/actions";
 import { Button, Field, Notice, fieldClass } from "./ui";
 
 const scores = [1, 2, 3, 4, 5];
+
+export function LikeForm({
+  practitionerId,
+  initialCount,
+  initialLiked,
+}: {
+  practitionerId: string;
+  initialCount: number;
+  initialLiked: boolean;
+}) {
+  const [state, action, pending] = useActionState(likeAction, null);
+  const liked = state?.liked ?? initialLiked;
+  const count = state?.likeCount ?? initialCount;
+  return (
+    <form action={action}>
+      <input type="hidden" name="practitionerId" value={practitionerId} />
+      <Button type="submit" variant="outline" aria-pressed={liked} disabled={pending}>
+        <Heart className={`mr-2 h-4 w-4 ${liked ? "fill-current" : ""}`} aria-hidden="true" />
+        {liked ? "Liked" : "Like"} · {count}
+      </Button>
+      {state?.error && <Notice error={state.error} />}
+    </form>
+  );
+}
+
+export function ShareProfileButton() {
+  const [message, setMessage] = useState("");
+
+  async function shareProfile() {
+    try {
+      const shareData = { title: document.title, url: window.location.href };
+      if (navigator.share) {
+        await navigator.share(shareData);
+        setMessage("Profile shared.");
+        return;
+      }
+      await navigator.clipboard.writeText(shareData.url);
+      setMessage("Profile link copied.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setMessage("Unable to share this profile from your browser.");
+    }
+  }
+
+  return (
+    <div>
+      <Button type="button" variant="outline" onClick={shareProfile}>
+        <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
+        Share profile
+      </Button>
+      {message && <p role="status" className="mt-2 text-xs text-zinc-500">{message}</p>}
+    </div>
+  );
+}
 
 export function RatingForm({ practitionerId }: { practitionerId: string }) {
   const [state, action, pending] = useActionState(rateAction, null);

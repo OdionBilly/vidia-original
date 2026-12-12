@@ -11,7 +11,7 @@ export default async function MoviesPage({ searchParams }: { searchParams: Promi
   const films = await listMovies(q);
   return (
     <div>
-      <PageHeader kicker="Screen" title="Movies" lede="Titles shaping the current African slate, from streaming hits to films still in production." />
+      <PageHeader kicker="Screen" title="Movies" lede="Titles shaping Nigeria's film slate, from streaming hits to films still in production." />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <form>
           <input name="q" defaultValue={q} placeholder="Search movies, directors..." className={`${fieldClass} max-w-md`} />

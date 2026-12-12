@@ -3,8 +3,10 @@ import { after } from "node:test";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { middleware } from "../middleware";
-import { homeForRole, sealAccess, SESSION_COOKIE } from "./auth-guard";
+import { authorizeRequest, homeForRole, sealAccess, SESSION_COOKIE } from "./auth-guard";
 import { loginUser, logoutUser } from "./modules/identity";
+import { registerSchema } from "./validators";
+import { resolveEntitlements } from "@/lib/entitlements";
 
 const ADMIN_EMAIL = "admin@thenollywoodhub.test";
 const ADMIN_PASSWORD = "HubAdmin!2026";
@@ -12,6 +14,50 @@ const TALENT_EMAIL = "talent@thenollywoodhub.test";
 const TALENT_PASSWORD = "Talent!2026";
 
 const tokens: string[] = [];
+
+test("registration requires a Nigerian state", () => {
+  const account = {
+    name: "Ada Okafor",
+    email: "ada@example.com",
+    password: "password123",
+    accountType: "practitioner",
+    practitionerType: "Actor",
+  };
+  assert.equal(registerSchema.safeParse({ ...account, state: "Lagos" }).success, true);
+  assert.equal(registerSchema.safeParse({ ...account, state: "Accra" }).success, false);
+  assert.equal(
+    registerSchema.safeParse({ ...account, accountType: "fan", practitionerType: undefined, state: "Lagos" }).success,
+    true,
+  );
+  assert.equal(
+    registerSchema.safeParse({ ...account, accountType: "practitioner", practitionerType: undefined, state: "Lagos" }).success,
+    false,
+  );
+});
+
+test("account types get their assigned permissions", () => {
+  const fanAccess = resolveEntitlements("member", null, false, "fan");
+  assert.equal(fanAccess.publishProfile, false);
+  assert.equal(fanAccess.applyToAuditions, false);
+  assert.equal(fanAccess.postAuditions, false);
+
+  const actorAccess = resolveEntitlements("member", null, false, "practitioner", "Actor");
+  assert.equal(actorAccess.publishProfile, true);
+  assert.equal(actorAccess.applyToAuditions, true);
+  assert.equal(actorAccess.postAuditions, false);
+
+  const producerAccess = resolveEntitlements("member", null, false, "practitioner", "Producer");
+  assert.equal(producerAccess.publishProfile, true);
+  assert.equal(producerAccess.applyToAuditions, true);
+  assert.equal(producerAccess.postAuditions, true);
+  assert.equal(producerAccess.viewApplicants, true);
+
+  assert.deepEqual(
+    authorizeRequest("/create-profile", { role: "member", accountType: "fan" }),
+    { allow: false, redirect: "/discover" },
+  );
+  assert.equal(homeForRole("member", "fan"), "/discover");
+});
 
 after(async () => {
   for (const token of tokens) await logoutUser(token);

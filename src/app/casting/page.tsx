@@ -13,7 +13,7 @@ export default async function CastingPage({ searchParams }: { searchParams: Prom
   const user = await currentUser();
   if (!user) redirect("/login");
   const access = await getViewerAccess(user.id, user.role, user.countryCode);
-  if (user.role !== "admin" && !access.entitlements.viewApplicants) redirect("/pricing");
+  if (user.role !== "admin" && !access.entitlements.viewApplicants) redirect("/auditions");
   const applications = await listStudioApplications(user.id, user.role);
   const params = await searchParams;
 

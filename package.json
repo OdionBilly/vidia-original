@@ -8,9 +8,11 @@
     "db:up": "export PATH=\"$PATH:$HOME/.docker/bin\" && docker compose up -d --wait",
     "db:setup": "tsx --env-file=.env scripts/setup.ts",
     "db:seed": "tsx --env-file=.env scripts/seed.ts",
-    "test": "tsx --env-file=.env --test src/server/auth.test.ts"
+    "test": "tsx --env-file=.env --test src/server/*.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1184.0",
     "bcryptjs": "^2.4.3",
     "drizzle-orm": "^0.44.6",
     "lucide-react": "^0.544.0",

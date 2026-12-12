@@ -4,15 +4,12 @@ import { CategoryIcon } from "@/components/category-icon";
 import { AnimatedHeroHeading } from "@/components/animated-hero-heading";
 import { HeroStage } from "@/components/hero-stage";
 import { CATEGORIES } from "@/lib/constants";
-import { categoryCounts, directoryStats, listPractitioners } from "@/server/modules/directory";
-import { openAuditionCount } from "@/server/modules/industry";
+import { categoryCounts, listPractitioners } from "@/server/modules/directory";
 
 export default async function HomePage() {
-  const [featured, counts, stats, openCalls] = await Promise.all([
+  const [featured, counts] = await Promise.all([
     listPractitioners({}),
     categoryCounts(),
-    directoryStats(),
-    openAuditionCount(),
   ]);
   const spotlight = featured.filter((person) => person.featured).slice(0, 4);
   const shown = spotlight.length ? spotlight : featured.slice(0, 4);
@@ -29,25 +26,11 @@ export default async function HomePage() {
           location,
           profilePhoto,
         }))}
-        footer={
-          <dl className="mx-auto grid max-w-3xl grid-cols-3 gap-4 text-center">
-            {[
-              [String(stats.practitioners), "Professionals"],
-              [String(stats.countries), "Countries"],
-              [String(openCalls), "Open calls"],
-            ].map(([value, label]) => (
-              <div key={label}>
-                <dt className="font-display text-2xl text-amber-400">{value}</dt>
-                <dd className="mt-1 text-[10px] tracking-widest text-zinc-300 uppercase sm:text-xs">{label}</dd>
-              </div>
-            ))}
-          </dl>
-        }
       >
         <p className="text-xs font-semibold tracking-[0.28em] text-amber-400 uppercase">Nollywood&apos;s premier talent platform</p>
         <AnimatedHeroHeading />
         <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-300 sm:mt-5 sm:text-lg">
-          Discover actors, directors, producers, and every creative professional powering the Nigerian film industry — and the wider continent — all in one place.
+          Discover actors, directors, producers, and creative professionals shaping Nigeria&apos;s film industry — all in one place.
         </p>
         <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
           <Link href="/discover" className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950">Discover Talent</Link>

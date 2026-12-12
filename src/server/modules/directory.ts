@@ -1,7 +1,7 @@
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { CREW_CATEGORIES } from "@/lib/constants";
 import { db } from "../db";
-import { comments, practitioners, ratings, users } from "../db/schema";
+import { comments, practitionerLikes, practitioners, ratings, users } from "../db/schema";
 import { fail, type Result } from "../validators";
 
 export type PractitionerFilters = {
@@ -9,7 +9,6 @@ export type PractitionerFilters = {
   category?: string;
   group?: string;
   availability?: string;
-  country?: string;
 };
 
 function searchTerm(value: string) {
@@ -30,7 +29,7 @@ export async function listPractitioners(filters: PractitionerFilters) {
   if (filters.category) where.push(eq(practitioners.category, filters.category));
   if (filters.group === "crew") where.push(inArray(practitioners.category, CREW_CATEGORIES));
   if (filters.availability) where.push(eq(practitioners.availability, filters.availability));
-  if (filters.country && filters.country !== "ALL") where.push(eq(practitioners.countryCode, filters.country));
+  where.push(eq(practitioners.countryCode, "NG"));
 
   return db
     .select()
@@ -50,17 +49,7 @@ export async function categoryCounts() {
   return new Map(rows.map((row) => [row.category, row.count]));
 }
 
-export async function directoryStats() {
-  const [row] = await db
-    .select({
-      practitioners: sql<number>`count(*)::int`,
-      countries: sql<number>`count(distinct ${practitioners.countryCode})::int`,
-    })
-    .from(practitioners);
-  return row ?? { practitioners: 0, countries: 0 };
-}
-
-export async function getPractitioner(id: string) {
+export async function getPractitioner(id: string, viewerId?: string) {
   const [person] = await db.select().from(practitioners).where(eq(practitioners.id, id)).limit(1);
   if (!person) return null;
   const [score] = await db
@@ -86,7 +75,52 @@ export async function getPractitioner(id: string) {
     .where(eq(ratings.practitionerId, id))
     .orderBy(desc(ratings.createdAt));
   const commentRows = await listComments("practitioner", id);
-  return { person, score: score ?? { count: 0, overall: 0 }, reviews: reviewRows, comments: commentRows };
+  const [likeStats] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(practitionerLikes)
+    .where(eq(practitionerLikes.practitionerId, id));
+  const [viewerLike] = viewerId
+    ? await db
+        .select({ id: practitionerLikes.id })
+        .from(practitionerLikes)
+        .where(and(eq(practitionerLikes.practitionerId, id), eq(practitionerLikes.userId, viewerId)))
+        .limit(1)
+    : [];
+  return {
+    person,
+    score: score ?? { count: 0, overall: 0 },
+    reviews: reviewRows,
+    comments: commentRows,
+    likeCount: likeStats?.count ?? 0,
+    liked: Boolean(viewerLike),
+  };
+}
+
+export async function togglePractitionerLike(userId: string, practitionerId: string): Promise<Result<{ liked: boolean; count: number }>> {
+  const [person] = await db
+    .select({ id: practitioners.id })
+    .from(practitioners)
+    .where(eq(practitioners.id, practitionerId))
+    .limit(1);
+  if (!person) return fail("That practitioner could not be found.");
+
+  const [existing] = await db
+    .select({ id: practitionerLikes.id })
+    .from(practitionerLikes)
+    .where(and(eq(practitionerLikes.practitionerId, practitionerId), eq(practitionerLikes.userId, userId)))
+    .limit(1);
+
+  if (existing) {
+    await db.delete(practitionerLikes).where(eq(practitionerLikes.id, existing.id));
+  } else {
+    await db.insert(practitionerLikes).values({ practitionerId, userId }).onConflictDoNothing();
+  }
+
+  const [likeStats] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(practitionerLikes)
+    .where(eq(practitionerLikes.practitionerId, practitionerId));
+  return { ok: true, data: { liked: !existing, count: likeStats?.count ?? 0 } };
 }
 
 export async function listComments(targetType: string, targetId: string) {
@@ -125,6 +159,7 @@ export async function saveProfile(
     instagram: string;
     website: string;
     showreelUrl: string;
+    clipUrl: string;
     profilePhoto: string;
     notableWorks: string;
   },
@@ -137,7 +172,7 @@ export async function saveProfile(
     fullName: input.fullName,
     category: input.category,
     location: input.location,
-    countryCode: input.countryCode,
+    countryCode: "NG",
     experienceYears: input.experienceYears,
     availability: input.availability,
     rateRange: input.rateRange,
@@ -147,6 +182,7 @@ export async function saveProfile(
     instagram: input.instagram.replace(/^@/, ""),
     website: input.website,
     showreelUrl: input.showreelUrl,
+    clipUrl: input.clipUrl,
     profilePhoto: input.profilePhoto,
     notableWorks,
     updatedAt: new Date(),

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { forgotAction, loginAction, registerAction, resetAction } from "@/server/actions";
-import { AFRICAN_COUNTRIES } from "@/lib/countries";
+import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { ACCOUNT_TYPES, CATEGORIES, type AccountType } from "@/lib/constants";
 import { Button, Field, Notice, fieldClass } from "./ui";
 
 export function LoginForm() {
@@ -21,8 +22,9 @@ export function LoginForm() {
   );
 }
 
-export function RegisterForm({ countryCode }: { countryCode: string }) {
+export function RegisterForm() {
   const [state, action, pending] = useActionState(registerAction, null);
+  const [accountType, setAccountType] = useState<AccountType>("practitioner");
   return (
     <form action={action} className="space-y-4">
       <Notice error={state?.error} />
@@ -35,10 +37,32 @@ export function RegisterForm({ countryCode }: { countryCode: string }) {
       <Field label="Password">
         <input name="password" type="password" required minLength={8} className={fieldClass} />
       </Field>
-      <Field label="Country">
-        <select name="countryCode" defaultValue={countryCode} className={fieldClass}>
-          {AFRICAN_COUNTRIES.map((country) => (
-            <option key={country.code} value={country.code}>{country.name}</option>
+      <Field label="Sign up as">
+        <select
+          name="accountType"
+          value={accountType}
+          onChange={(event) => {
+            const selectedType = ACCOUNT_TYPES.find((type) => type === event.target.value);
+            if (selectedType) setAccountType(selectedType);
+          }}
+          className={fieldClass}
+        >
+          <option value="practitioner">Practitioner (actor, director, producer, or crew)</option>
+          <option value="fan">Fan</option>
+        </select>
+      </Field>
+      {accountType === "practitioner" && (
+        <Field label="Your practitioner role">
+          <select name="practitionerType" required defaultValue="Actor" className={fieldClass}>
+            {CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field label="State in Nigeria">
+        <select name="state" required defaultValue="" className={fieldClass}>
+          <option value="" disabled>Select your state</option>
+          {NIGERIAN_STATES.map((state) => (
+            <option key={state} value={state}>{state}</option>
           ))}
         </select>
       </Field>

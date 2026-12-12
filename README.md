@@ -1,6 +1,6 @@
 # TheNollyWoodHub
 
-A modular monolith for an African screen-talent directory: profiles, auditions, news, movies, awards, and subscriptions. Streaming playback is intentionally not in this app. When it exists, a separate media service should ask the entitlements module whether a plan and country may play a title.
+A modular monolith for Nigeria's screen-talent directory: profiles, auditions, news, movies, awards, and subscriptions. Members can join as practitioners or fans. Practitioners can manage profiles, upload profile photos and video reels, and apply to auditions; Producer and Casting Director practitioners can also post calls and review applicants. Fans can rate, like, comment on, and share profiles. Signup collects a Nigerian state.
 
 ## Run it
 
@@ -35,3 +35,9 @@ HTTP API lives at `/api/v1`. Pages call the same modules in `src/server/modules`
 - `notifications` — email via Resend when `RESEND_API_KEY` is set, otherwise stored in `notifications`
 
 Checkout stays in sandbox until `PAYSTACK_SECRET_KEY` is set. With that key, Talent and Studio send the member to Paystack, then `GET /pricing/callback` verifies the charge before the subscription becomes active. Point Paystack's webhook at `POST /api/v1/billing/webhook`. Set `APP_URL` to the public origin when the app is not on localhost.
+
+### Profile media
+
+Profile photos and video reels upload directly from the browser to Cloudflare R2 using short-lived signed URLs. Configure `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL` in the app environment. `R2_PUBLIC_URL` must be the bucket's public `r2.dev` URL or a custom domain so public profiles can display uploaded media.
+
+Configure the R2 bucket CORS policy to allow your app origin (for local development, `http://localhost:3000`), the `PUT`, `GET`, and `HEAD` methods, and the `Content-Type` request header. Uploads accept JPEG, PNG, or WebP profile photos up to 5 MB, and MP4, WebM, or MOV reels up to 100 MB.

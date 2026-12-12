@@ -11,6 +11,7 @@ export const metadata = { title: "My Profile" };
 export default async function MyProfilePage({ searchParams }: { searchParams: Promise<{ requested?: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/login");
+  if (user.accountType !== "practitioner") redirect("/discover");
   const profile = await profileForUser(user.id);
   const access = await getViewerAccess(user.id, user.role, user.countryCode);
   const params = await searchParams;
@@ -30,7 +31,7 @@ export default async function MyProfilePage({ searchParams }: { searchParams: Pr
               </form>
             )}
             {!access.entitlements.requestFeatured && (
-              <p className="text-sm text-zinc-500">A Talent subscription lets you request a featured placement and apply to auditions. <Link href="/pricing" className="text-amber-400">See plans</Link></p>
+              <p className="text-sm text-zinc-500">A subscription lets you request a featured placement. <Link href="/pricing" className="text-amber-400">See plans</Link></p>
             )}
           </>
         ) : (

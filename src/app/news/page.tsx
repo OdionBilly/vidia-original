@@ -12,7 +12,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
   const articles = await listNews({ q: params.q, category: params.category });
   return (
     <div>
-      <PageHeader kicker="Desk" title="News & Gist" lede="Industry reporting, interviews, and the conversations around African film." />
+      <PageHeader kicker="Desk" title="News & Gist" lede="Industry reporting, interviews, and the conversations around Nigerian film." />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <form className="flex flex-wrap gap-3">
           <input name="q" defaultValue={params.q} placeholder="Search articles..." className={`${fieldClass} max-w-sm`} />

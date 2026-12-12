@@ -2,7 +2,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/cards";
 import { fieldClass } from "@/components/ui";
 import { AUDITION_STATUSES, PRODUCTION_TYPES } from "@/lib/constants";
-import { AFRICAN_COUNTRIES } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
 import { getViewerAccess } from "@/server/modules/billing";
 import { listAuditions } from "@/server/modules/industry";
@@ -13,7 +12,7 @@ export const metadata = { title: "Auditions" };
 export default async function AuditionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; type?: string; country?: string }>;
+  searchParams: Promise<{ status?: string; type?: string }>;
 }) {
   const params = await searchParams;
   const user = await currentUser();
@@ -32,10 +31,6 @@ export default async function AuditionsPage({
             <select name="type" defaultValue={params.type ?? ""} className={fieldClass}>
               <option value="">All types</option>
               {PRODUCTION_TYPES.map((type) => <option key={type}>{type}</option>)}
-            </select>
-            <select name="country" defaultValue={params.country ?? "ALL"} className={fieldClass}>
-              <option value="ALL">All Africa</option>
-              {AFRICAN_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
             </select>
             <button className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950">Filter</button>
           </form>

@@ -7,7 +7,7 @@ export default async function CareersPage() {
   const openings = await listJobs();
   return (
     <div>
-      <PageHeader kicker="Join the team" title="Careers" lede="Help build the home of African screen talent. We want people who care about the films and the people who make them." />
+      <PageHeader kicker="Join the team" title="Careers" lede="Help build the home of Nigerian screen talent. We want people who care about the films and the people who make them." />
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-10 sm:px-6">
         {openings.map((job) => (
           <article key={job.id} className="rounded-2xl border border-white/10 p-5">

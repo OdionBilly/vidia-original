@@ -41,3 +41,7 @@ export const PRODUCTION_TYPES = [
 ] as const;
 
 export const AUDITION_STATUSES = ["Open", "Upcoming", "Closed"] as const;
+
+export const ACCOUNT_TYPES = ["practitioner", "fan"] as const;
+
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
