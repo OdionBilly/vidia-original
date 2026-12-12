@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowUpRight,
   Clapperboard,
@@ -89,8 +90,13 @@ export default async function AdminPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="mb-8 flex flex-wrap items-center gap-2 text-xs font-medium tracking-[0.2em] text-zinc-500 uppercase">
-        <Clapperboard className="h-4 w-4 text-amber-400" aria-hidden="true" />
-        <span>TheNollyWoodHub</span>
+        <Image
+          src="/afrovidia-logo.jpeg"
+          alt="Afrovidia Entertainment Hub"
+          width={36}
+          height={40}
+          className="h-8 w-8 object-contain"
+        />
         <span className="text-zinc-700">/</span>
         <span className="text-amber-300">Admin studio</span>
       </div>
@@ -143,6 +149,12 @@ export default async function AdminPage() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <Link
+                    href="/admin/practitioners"
+                    className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-sm font-medium text-amber-200 transition hover:bg-amber-400/20"
+                  >
+                    <UsersRound className="h-4 w-4" aria-hidden="true" /> Manage profiles
+                  </Link>
+                  <Link
                     href="/admin/news"
                     className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
                   >
@@ -160,7 +172,7 @@ export default async function AdminPage() {
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard label="Community members" value={memberCount} detail="Registered across the Hub" icon={UsersRound} href="/discover" />
-              <MetricCard label="Talent profiles" value={people.length} detail="Professionals in the directory" icon={Sparkles} href="#talent" />
+              <MetricCard label="Talent profiles" value={people.length} detail="Professionals in the directory" icon={Sparkles} href="/admin/practitioners" />
               <MetricCard label="Open auditions" value={openCalls.length} detail={`${calls.length} total calls listed`} icon={Video} href="#casting" />
               <MetricCard label="New applications" value={newApplications.length} detail="Waiting in the casting desk" icon={Clapperboard} href="/casting" />
             </div>
@@ -172,9 +184,14 @@ export default async function AdminPage() {
                 <p className="text-[10px] font-semibold tracking-[0.22em] text-amber-400 uppercase">Talent desk</p>
                 <h2 className="mt-1 font-display text-2xl font-bold">Feature requests</h2>
               </div>
-              <Link href="/discover" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-amber-300">
-                Browse directory <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex items-center gap-4">
+                <Link href="/admin/practitioners" className="inline-flex items-center gap-1 text-sm text-amber-300 hover:text-amber-200">
+                  Manage profiles <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link href="/discover" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-amber-300">
+                  Browse directory <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40">
               {featureRequests.length === 0 ? (

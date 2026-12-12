@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { profileAction } from "@/server/actions";
+import { adminProfileAction, profileAction } from "@/server/actions";
 import { AVAILABILITY, CATEGORIES } from "@/lib/constants";
 import type { Practitioner } from "@/server/db/schema";
 import { Button, Field, Notice, fieldClass } from "./ui";
@@ -10,12 +10,14 @@ export function ProfileForm({
   profile,
   defaultCategory,
   email,
+  adminProfileId,
 }: {
   profile?: Practitioner | null;
   defaultCategory: string;
   email: string;
+  adminProfileId?: string;
 }) {
-  const [state, action, pending] = useActionState(profileAction, null);
+  const [state, action, pending] = useActionState(adminProfileId ? adminProfileAction : profileAction, null);
   const [profilePhoto, setProfilePhoto] = useState(profile?.profilePhoto ?? "");
   const [clipUrl, setClipUrl] = useState(profile?.clipUrl ?? "");
   const [uploading, setUploading] = useState<"profile-photo" | "video-reel" | null>(null);
@@ -30,7 +32,12 @@ export function ProfileForm({
       const signedResponse = await fetch("/api/profile-media", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, contentType: file.type, size: file.size }),
+        body: JSON.stringify({
+          kind,
+          contentType: file.type,
+          size: file.size,
+          ...(adminProfileId ? { practitionerId: adminProfileId } : {}),
+        }),
       });
       const signedPayload = await signedResponse.json() as {
         error?: string;
@@ -56,7 +63,10 @@ export function ProfileForm({
       const completeResponse = await fetch("/api/profile-media", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: signedPayload.key }),
+        body: JSON.stringify({
+          key: signedPayload.key,
+          ...(adminProfileId ? { practitionerId: adminProfileId } : {}),
+        }),
       });
       const completePayload = await completeResponse.json() as {
         error?: string;
@@ -81,7 +91,8 @@ export function ProfileForm({
 
   return (
     <form action={action} className="grid gap-4">
-      <Notice error={state?.error} />
+      {adminProfileId && <input type="hidden" name="profileId" value={adminProfileId} />}
+      <Notice error={state?.error} message={state?.message} />
       {uploadError && <Notice error={uploadError} />}
       {uploadMessage && <p className="text-sm text-emerald-400" aria-live="polite">{uploadMessage}</p>}
       <Field label="Full name *">
@@ -168,6 +179,9 @@ export function ProfileForm({
       <input type="hidden" name="profilePhoto" value={profilePhoto} readOnly />
       <Field label="Notable works">
         <input name="notableWorks" defaultValue={profile?.notableWorks.join(", ")} className={fieldClass} placeholder="Comma-separated titles" />
+      </Field>
+      <Field label="Additional roles">
+        <input name="secondaryRoles" defaultValue={profile?.secondaryRoles.join(", ")} className={fieldClass} placeholder="Comma-separated roles" />
       </Field>
       <Button type="submit" disabled={pending || uploading !== null}>
         {uploading ? "Uploading media..." : pending ? "Saving..." : profile ? "Save profile" : "Create your profile"}

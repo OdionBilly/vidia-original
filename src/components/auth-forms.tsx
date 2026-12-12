@@ -1,7 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { forgotAction, loginAction, registerAction, resetAction } from "@/server/actions";
+import {
+  forgotAction,
+  loginAction,
+  registerAction,
+  resendVerificationAction,
+  resetAction,
+  verifyEmailAction,
+} from "@/server/actions";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { ACCOUNT_TYPES, CATEGORIES, type AccountType } from "@/lib/constants";
 import { Button, Field, Notice, fieldClass } from "./ui";
@@ -25,6 +32,21 @@ export function LoginForm() {
 export function RegisterForm() {
   const [state, action, pending] = useActionState(registerAction, null);
   const [accountType, setAccountType] = useState<AccountType>("practitioner");
+  if (state?.message) {
+    return (
+      <div className="space-y-3">
+        <Notice message={state.message} />
+        {state.preview && (
+          <a href={state.preview} className="block break-all text-sm text-amber-300 underline">
+            Verify email address
+          </a>
+        )}
+        <a href="/verify-email" className="block text-sm text-amber-400">
+          Request another verification link
+        </a>
+      </div>
+    );
+  }
   return (
     <form action={action} className="space-y-4">
       <Notice error={state?.error} />
@@ -67,6 +89,45 @@ export function RegisterForm() {
         </select>
       </Field>
       <Button type="submit" disabled={pending} className="w-full">{pending ? "Creating account..." : "Join The Hub"}</Button>
+    </form>
+  );
+}
+
+export function VerifyEmailForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(verifyEmailAction, null);
+  return (
+    <div className="space-y-4">
+      <Notice error={state?.error} message={state?.message} />
+      {state?.message ? (
+        <a href="/login" className="text-sm text-amber-400">Continue to sign in</a>
+      ) : (
+        <form action={action}>
+          <input type="hidden" name="token" value={token} />
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? "Verifying..." : "Verify email address"}
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+export function ResendVerificationForm() {
+  const [state, action, pending] = useActionState(resendVerificationAction, null);
+  return (
+    <form action={action} className="space-y-4">
+      <Notice error={state?.error} message={state?.message} />
+      {state?.preview && (
+        <a href={state.preview} className="block break-all text-sm text-amber-300 underline">
+          Verify email address
+        </a>
+      )}
+      <Field label="Email">
+        <input name="email" type="email" required className={fieldClass} placeholder="you@example.com" />
+      </Field>
+      <Button type="submit" disabled={pending} className="w-full">
+        {pending ? "Sending..." : "Send verification link"}
+      </Button>
     </form>
   );
 }

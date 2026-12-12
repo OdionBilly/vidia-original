@@ -111,10 +111,9 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
   if (key === "auth/register") {
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) return json({ ok: false, error: parsed.error.issues[0]?.message }, 400);
-    const result = await registerUser(parsed.data);
+    const result = await registerUser(parsed.data, new URL(process.env.APP_URL || request.url).origin);
     if (!result.ok) return json(result, 400);
-    await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
-    return json({ ok: true, data: { signedIn: true } });
+    return json({ ok: true, data: { signedIn: false, verificationRequired: true } });
   }
 
   if (key === "auth/login") {

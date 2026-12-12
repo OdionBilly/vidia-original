@@ -1,18 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import postgres from "postgres";
+import { applySchema } from "./migrations";
 import { seed } from "./seed";
-
-async function applySchema(sql: ReturnType<typeof postgres>) {
-  const ddl = readFileSync(resolve(process.cwd(), "drizzle/0001_init.sql"), "utf8");
-  const statements = ddl
-    .split(/;\s*\n/)
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-  for (const statement of statements) {
-    await sql.unsafe(statement);
-  }
-}
 
 async function main() {
   const url = process.env.DATABASE_URL;

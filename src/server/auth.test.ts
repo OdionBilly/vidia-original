@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { after } from "node:test";
 import test from "node:test";
+import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { middleware } from "../middleware";
 import { authorizeRequest, homeForRole, sealAccess, SESSION_COOKIE } from "./auth-guard";
-import { loginUser, logoutUser } from "./modules/identity";
+import { db } from "./db";
+import { users } from "./db/schema";
+import { loginUser, logoutUser, verifyEmail } from "./modules/identity";
+import { hashPassword, hashToken, newToken } from "./passwords";
 import { registerSchema } from "./validators";
 import { resolveEntitlements } from "@/lib/entitlements";
 
@@ -90,6 +94,40 @@ test("invalid credentials are rejected", async () => {
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.match(result.error, /incorrect/i);
+});
+
+test("unverified accounts cannot sign in until their single-use verification token is confirmed", async () => {
+  const email = `verification-${Date.now()}@thenollywoodhub.test`;
+  const password = "verification-test-password";
+  const verificationToken = newToken();
+  const [user] = await db.insert(users).values({
+    email,
+    name: "Verification Test",
+    passwordHash: await hashPassword(password),
+    state: "Lagos",
+    accountType: "fan",
+    emailVerified: false,
+    emailVerificationToken: hashToken(verificationToken),
+    emailVerificationExpires: new Date(Date.now() + 60_000),
+  }).returning({ id: users.id });
+
+  try {
+    const blockedLogin = await loginUser(email, password);
+    assert.equal(blockedLogin.ok, false);
+    if (!blockedLogin.ok) assert.match(blockedLogin.error, /verify your email/i);
+
+    const verified = await verifyEmail(verificationToken);
+    assert.equal(verified.ok, true);
+
+    const replay = await verifyEmail(verificationToken);
+    assert.equal(replay.ok, false);
+
+    const login = await loginUser(email, password);
+    assert.equal(login.ok, true);
+    if (login.ok) tokens.push(login.data.token);
+  } finally {
+    await db.delete(users).where(eq(users.id, user.id));
+  }
 });
 
 test("unauthorized dashboard access is redirected", async () => {

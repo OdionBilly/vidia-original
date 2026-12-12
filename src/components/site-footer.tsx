@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clapperboard } from "lucide-react";
+import Image from "next/image";
 
 export function SiteFooter() {
   const columns = [
@@ -43,11 +43,14 @@ export function SiteFooter() {
     <footer className="border-t border-white/10 bg-zinc-950">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-5">
         <div className="md:col-span-1">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-zinc-950">
-              <Clapperboard className="h-5 w-5" />
-            </span>
-            <span className="font-display tracking-[0.16em] text-amber-400">NOLLYWOOD</span>
+          <Link href="/" aria-label="Afrovidia Entertainment Hub">
+            <Image
+              src="/afrovidia-logo.jpeg"
+              alt="Afrovidia Entertainment Hub"
+              width={64}
+              height={72}
+              className="h-16 w-16 object-contain"
+            />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-zinc-500">
             The one-stop platform connecting Nollywood&apos;s finest talent with opportunities.

@@ -12,6 +12,8 @@ export default function LoginPage() {
       <p className="mt-4 text-sm text-zinc-500">
         <Link href="/forgot-password" className="text-amber-400">Forgot password</Link>
         <span> · </span>
+        <Link href="/verify-email" className="text-amber-400">Verify email</Link>
+        <span> · </span>
         <Link href="/register" className="text-amber-400">Create an account</Link>
       </p>
     </div>

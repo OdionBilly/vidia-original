@@ -143,32 +143,32 @@ export async function profileForUser(userId: string) {
   return person ?? null;
 }
 
-export async function saveProfile(
-  userId: string,
-  input: {
-    fullName: string;
-    category: string;
-    location: string;
-    countryCode: string;
-    experienceYears: number;
-    availability: string;
-    rateRange: string;
-    bio: string;
-    email: string;
-    phone: string;
-    instagram: string;
-    website: string;
-    showreelUrl: string;
-    clipUrl: string;
-    profilePhoto: string;
-    notableWorks: string;
-  },
-): Promise<Result<{ id: string }>> {
-  const notableWorks = input.notableWorks
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-  const values = {
+type ProfileInput = {
+  fullName: string;
+  category: string;
+  location: string;
+  countryCode: string;
+  experienceYears: number;
+  availability: string;
+  rateRange: string;
+  bio: string;
+  email: string;
+  phone: string;
+  instagram: string;
+  website: string;
+  showreelUrl: string;
+  clipUrl: string;
+  profilePhoto: string;
+  notableWorks: string;
+  secondaryRoles?: string;
+};
+
+function splitList(value: string) {
+  return value.split(",").map((item) => item.trim()).filter(Boolean);
+}
+
+function profileValues(input: ProfileInput) {
+  return {
     fullName: input.fullName,
     category: input.category,
     location: input.location,
@@ -184,9 +184,14 @@ export async function saveProfile(
     showreelUrl: input.showreelUrl,
     clipUrl: input.clipUrl,
     profilePhoto: input.profilePhoto,
-    notableWorks,
+    notableWorks: splitList(input.notableWorks),
+    ...(input.secondaryRoles === undefined ? {} : { secondaryRoles: splitList(input.secondaryRoles) }),
     updatedAt: new Date(),
   };
+}
+
+export async function saveProfile(userId: string, input: ProfileInput): Promise<Result<{ id: string }>> {
+  const values = profileValues(input);
   const existing = await profileForUser(userId);
   if (existing) {
     await db.update(practitioners).set(values).where(eq(practitioners.id, existing.id));
@@ -194,6 +199,19 @@ export async function saveProfile(
   }
   const [created] = await db.insert(practitioners).values({ ...values, userId }).returning({ id: practitioners.id });
   return { ok: true, data: { id: created.id } };
+}
+
+export async function updatePractitionerProfile(
+  practitionerId: string,
+  input: ProfileInput,
+): Promise<Result<{ id: string }>> {
+  const [updated] = await db
+    .update(practitioners)
+    .set(profileValues(input))
+    .where(eq(practitioners.id, practitionerId))
+    .returning({ id: practitioners.id });
+  if (!updated) return fail("That practitioner profile could not be found.");
+  return { ok: true, data: updated };
 }
 
 export async function upsertRating(

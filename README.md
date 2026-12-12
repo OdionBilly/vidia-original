@@ -12,6 +12,7 @@ npm run dev
 ```
 
 The app is at http://localhost:3000. Postgres runs in Docker on port 54329.
+For an existing database, run `npm run db:migrate` to apply schema migrations without reloading seed data.
 
 ## Demo accounts
 
@@ -27,12 +28,16 @@ The app is at http://localhost:3000. Postgres runs in Docker on port 54329.
 
 HTTP API lives at `/api/v1`. Pages call the same modules in `src/server/modules`:
 
-- `identity` — register, login, sessions, password reset
+- `identity` — register, email verification, login, sessions, password reset
 - `directory` — practitioners, ratings, comments
 - `industry` — news, movies, auditions, applications, awards, guilds, history, jobs, contact
 - `billing` — plans, checkout, subscriptions
 - `entitlements` — what a plan is allowed to do, including the reserved `streamCatalog` flag
 - `notifications` — email via Resend when `RESEND_API_KEY` is set, otherwise stored in `notifications`
+
+New accounts must verify their email before signing in. Verification links expire after 24 hours; users can request a replacement at `/verify-email`. Set `RESEND_API_KEY` and `APP_URL` for production email delivery and correct verification links. In development, the signup form shows a local verification link when email delivery is not configured.
+
+Admins can search and edit practitioner profiles under `/admin/practitioners`, including public contact details, additional roles, notable works, profile photos, and video reels. Photo and video uploads use the existing Cloudflare R2 configuration.
 
 Checkout stays in sandbox until `PAYSTACK_SECRET_KEY` is set. With that key, Talent and Studio send the member to Paystack, then `GET /pricing/callback` verifies the charge before the subscription becomes active. Point Paystack's webhook at `POST /api/v1/billing/webhook`. Set `APP_URL` to the public origin when the app is not on localhost.
 

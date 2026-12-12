@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Clapperboard, Search } from "lucide-react";
+import Image from "next/image";
+import { Search } from "lucide-react";
 import { logoutAction } from "@/server/actions";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -44,14 +45,15 @@ export function SiteHeader({
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-3 md:h-20 sm:gap-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-zinc-950">
-            <Clapperboard className="h-5 w-5" />
-          </span>
-          <span className="leading-none">
-            <span className="block font-display text-lg tracking-[0.18em] text-amber-400">NOLLYWOOD</span>
-            <span className="block text-[10px] tracking-[0.28em] text-zinc-500 uppercase">The Hub</span>
-          </span>
+        <Link href="/" aria-label="Afrovidia Entertainment Hub" className="flex shrink-0 items-center">
+          <Image
+            src="/afrovidia-logo.jpeg"
+            alt="Afrovidia Entertainment Hub"
+            width={56}
+            height={64}
+            className="h-14 w-14 object-contain"
+            priority
+          />
         </Link>
         <form action="/discover" role="search" className="relative min-w-0 max-w-xs flex-1">
           <label htmlFor="header-talent-search" className="sr-only">Search talent</label>

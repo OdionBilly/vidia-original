@@ -6,8 +6,25 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
 import { getViewerAccess, settlePayment, startCheckout } from "./modules/billing";
-import { addComment, requestFeatured, saveProfile, setFeatured, togglePractitionerLike, upsertRating } from "./modules/directory";
-import { loginUser, logoutUser, registerUser, requestPasswordReset, resetPassword, updateState } from "./modules/identity";
+import {
+  addComment,
+  requestFeatured,
+  saveProfile,
+  setFeatured,
+  togglePractitionerLike,
+  updatePractitionerProfile,
+  upsertRating,
+} from "./modules/directory";
+import {
+  loginUser,
+  logoutUser,
+  registerUser,
+  requestEmailVerification,
+  requestPasswordReset,
+  resetPassword,
+  updateState,
+  verifyEmail,
+} from "./modules/identity";
 import { applyToAudition, createAudition, publishNews, saveContact, updateApplicationStatus } from "./modules/industry";
 import { homeForRole, openAccess } from "./auth-guard";
 import { clearSessionCookie, currentUser, setSessionCookie } from "./session";
@@ -30,6 +47,34 @@ function issue(error: { issues: { message: string }[] }) {
   return { error: error.issues[0]?.message ?? "Check the form and try again." };
 }
 
+function requestOrigin(headerList: Awaited<ReturnType<typeof headers>>) {
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const proto = headerList.get("x-forwarded-proto") ?? "http";
+  return new URL(process.env.APP_URL || `${proto}://${host}`).origin;
+}
+
+function profileFormData(formData: FormData) {
+  return {
+    fullName: formData.get("fullName"),
+    category: formData.get("category"),
+    location: formData.get("location"),
+    countryCode: "NG",
+    experienceYears: formData.get("experienceYears"),
+    availability: formData.get("availability"),
+    rateRange: formData.get("rateRange"),
+    bio: formData.get("bio"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    instagram: formData.get("instagram"),
+    website: formData.get("website"),
+    showreelUrl: formData.get("showreelUrl"),
+    clipUrl: formData.get("clipUrl"),
+    profilePhoto: formData.get("profilePhoto"),
+    notableWorks: formData.get("notableWorks"),
+    secondaryRoles: String(formData.get("secondaryRoles") ?? ""),
+  };
+}
+
 export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = registerSchema.safeParse({
     name: formData.get("name"),
@@ -40,10 +85,17 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     state: formData.get("state"),
   });
   if (!parsed.success) return issue(parsed.error);
-  const result = await registerUser(parsed.data);
+  const result = await registerUser(parsed.data, requestOrigin(await headers()));
   if (!result.ok) return { error: result.error };
-  await setSessionCookie(result.data.token, result.data.role, result.data.accountType);
-  redirect(homeForRole(result.data.role, result.data.accountType));
+  const emailStatus = result.data.emailStatus;
+  return {
+    message: emailStatus === "sent"
+      ? "We sent a verification link to your email. It expires in 24 hours."
+      : emailStatus === "failed"
+        ? "Your account was created, but the verification email could not be sent. Please request another link."
+        : "Your account was created, but email delivery is not configured. Use the link below to verify your email.",
+    preview: process.env.NODE_ENV === "production" ? undefined : result.data.verificationUrl,
+  };
 }
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -85,6 +137,23 @@ export async function resetAction(_prev: FormState, formData: FormData): Promise
   redirect(homeForRole(result.data.role, result.data.accountType));
 }
 
+export async function verifyEmailAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = String(formData.get("token") ?? "");
+  const result = await verifyEmail(token);
+  if (!result.ok) return { error: result.error };
+  return { message: "Your email is verified. You can now sign in." };
+}
+
+export async function resendVerificationAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = loginSchema.pick({ email: true }).safeParse({ email: formData.get("email") });
+  if (!parsed.success) return issue(parsed.error);
+  const result = await requestEmailVerification(parsed.data.email, requestOrigin(await headers()));
+  return {
+    message: "If that address has an unverified account, we will send a verification link. If it does not arrive, contact support.",
+    preview: result.preview ?? undefined,
+  };
+}
+
 export async function updateStateAction(formData: FormData) {
   const user = await currentUser();
   if (!user) redirect("/login");
@@ -100,29 +169,28 @@ export async function profileAction(_prev: FormState, formData: FormData): Promi
   if (!user) redirect("/login");
   const access = await getViewerAccess(user.id, user.role, user.countryCode);
   if (!access.entitlements.publishProfile) return { error: "Only practitioner accounts can create a profile." };
-  const parsed = profileSchema.safeParse({
-    fullName: formData.get("fullName"),
-    category: formData.get("category"),
-    location: formData.get("location"),
-    countryCode: "NG",
-    experienceYears: formData.get("experienceYears"),
-    availability: formData.get("availability"),
-    rateRange: formData.get("rateRange"),
-    bio: formData.get("bio"),
-    email: formData.get("email"),
-    phone: formData.get("phone"),
-    instagram: formData.get("instagram"),
-    website: formData.get("website"),
-    showreelUrl: formData.get("showreelUrl"),
-    clipUrl: formData.get("clipUrl"),
-    profilePhoto: formData.get("profilePhoto"),
-    notableWorks: formData.get("notableWorks"),
-  });
+  const parsed = profileSchema.safeParse(profileFormData(formData));
   if (!parsed.success) return issue(parsed.error);
   const result = await saveProfile(user.id, parsed.data);
   if (!result.ok) return { error: result.error };
   revalidatePath("/discover");
   redirect(`/practitioner/${result.data.id}`);
+}
+
+export async function adminProfileAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await currentUser();
+  if (!user || user.role !== "admin") redirect(user ? "/" : "/login");
+  const parsedId = z.string().uuid().safeParse(formData.get("profileId"));
+  if (!parsedId.success) return { error: "Select a valid practitioner profile." };
+  const parsed = profileSchema.safeParse(profileFormData(formData));
+  if (!parsed.success) return issue(parsed.error);
+  const result = await updatePractitionerProfile(parsedId.data, parsed.data);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/admin");
+  revalidatePath("/admin/practitioners");
+  revalidatePath("/discover");
+  revalidatePath(`/practitioner/${result.data.id}`);
+  return { message: "Practitioner profile saved." };
 }
 
 export async function rateAction(_prev: FormState, formData: FormData): Promise<FormState> {

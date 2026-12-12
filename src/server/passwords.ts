@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 
 export async function hashPassword(password: string) {
@@ -18,4 +18,8 @@ export async function verifyPassword(password: string, hash: string) {
 
 export function newToken() {
   return randomBytes(32).toString("hex");
+}
+
+export function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }

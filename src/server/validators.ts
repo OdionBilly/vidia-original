@@ -41,6 +41,7 @@ export const profileSchema = z.object({
   clipUrl: z.string().trim().max(500).optional().default(""),
   profilePhoto: z.string().trim().max(500).optional().default(""),
   notableWorks: z.string().trim().max(500).optional().default(""),
+  secondaryRoles: z.string().trim().max(500).optional(),
 });
 
 export const ratingSchema = z.object({

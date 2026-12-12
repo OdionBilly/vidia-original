@@ -12,6 +12,11 @@ const syne = Syne({ subsets: ["latin"], variable: "--font-syne" });
 export const metadata: Metadata = {
   title: { default: "TheNollyWoodHub", template: "%s | TheNollyWoodHub" },
   description: "Where Nollywood talent meets opportunity. Discover actors, directors, producers, and the crew powering Nigeria's film industry.",
+  icons: {
+    icon: "/afrovidia-logo.jpeg",
+    shortcut: "/afrovidia-logo.jpeg",
+    apple: "/afrovidia-logo.jpeg",
+  },
 };
 
 export const dynamic = "force-dynamic";

@@ -44,6 +44,9 @@ export default async function PractitionerPage({ params }: { params: Promise<{ i
         </div>
         <h1 className="mt-3 font-display text-4xl font-bold">{person.fullName}</h1>
         <p className="mt-2 text-amber-400">{person.category}</p>
+        {person.secondaryRoles.length > 0 && (
+          <p className="mt-1 text-sm text-zinc-400">Also works as {person.secondaryRoles.join(" · ")}</p>
+        )}
         <p className="mt-1 text-sm text-zinc-400">{person.location} · {countryByCode(person.countryCode).name}</p>
         <p className="mt-1 text-sm text-zinc-500">{person.experienceYears} years experience</p>
         <div className="mt-4 flex flex-wrap items-start gap-3">

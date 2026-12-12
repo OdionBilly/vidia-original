@@ -1,13 +1,15 @@
 import { db } from "../db";
 import { notifications } from "../db/schema";
 
+export type NotificationStatus = "logged" | "sent" | "failed";
+
 export async function sendNotification(input: {
   userId?: string | null;
   recipient: string;
   subject: string;
   body: string;
 }) {
-  let status = "logged";
+  let status: NotificationStatus = "logged";
   if (process.env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
